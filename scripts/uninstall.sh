@@ -15,6 +15,8 @@ set -euo pipefail
 APP_PATH="$HOME/Library/Input Methods/Sajilo.app"
 DATA_DIR="$HOME/Library/Application Support/Sajilo"
 
+source "$(dirname "${BASH_SOURCE[0]}")/pkg_resources/scripts/input_services.sh"
+
 KEEP_DATA=0
 PURGE_DATA=0
 case "${1:-}" in
@@ -28,8 +30,7 @@ case "${1:-}" in
 esac
 
 echo "==> Stopping any running Sajilo instance"
-# pkill returns non-zero when nothing matched; that's fine.
-pkill -9 -f "Input Methods/Sajilo.app" 2>/dev/null || true
+stop_sajilo
 
 if [[ -d "$APP_PATH" ]]; then
     echo "==> Removing $APP_PATH"
@@ -50,7 +51,7 @@ if [[ $KEEP_DATA -eq 0 ]]; then
             echo "Contents:"
             ls -la "$DATA_DIR" | sed 's/^/    /'
             echo
-            read -r -p "Delete user data (user_dict.tsv, learner.sqlite, cache)? [y/N] " confirm
+            read -r -p "Delete user data (user_dict.tsv, learner.sqlite)? [y/N] " confirm
             if [[ "$confirm" =~ ^[Yy]$ ]]; then
                 rm -rf "$DATA_DIR"
                 echo "==> Removed $DATA_DIR"
@@ -64,9 +65,7 @@ if [[ $KEEP_DATA -eq 0 ]]; then
 fi
 
 echo "==> Re-registering input sources..."
-killall "TextInputMenuAgent" >/dev/null 2>&1 || true
-killall -KILL "TextInputSwitcher" >/dev/null 2>&1 || true
-killall "ControlCenter"     >/dev/null 2>&1 || true
+restart_input_agents
 
 echo
 echo "==> Done."
