@@ -5,46 +5,59 @@ on:
     branches: [main]
   pull_request:
 
+# Jobs get only what they declare below; everything else is read-only.
+permissions:
+  contents: read
+
+# Pushes to main run one at a time, so a run's version decision and its
+# publish happen as one unit: the next run starts only after this one's
+# tag exists. At most one main run waits; a newer push replaces it, and
+# that run releases everything since the last tag. Every other run (pull
+# requests) gets its own group and never waits.
+concurrency:
+  group: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'release' || format('ci-{0}', github.run_id) }}
+  cancel-in-progress: false
+
 jobs:
   test:
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Toolchain
         run: swift --version
       - name: Test
-        run: swift test
-      # On main the release job builds the bundle itself (version-stamped),
+        # Fail on a stale Package.resolved instead of resolving newer deps.
+        run: swift test --only-use-versions-from-resolved-file
+      # On main the build job builds the bundle itself (version-stamped),
       # so only PRs need this check.
       - name: Build universal app bundle
         if: github.event_name == 'pull_request'
         run: ./scripts/bundle.sh
 
-  # Every merge to main publishes a GitHub release with the .pkg attached.
-  release:
+  # Every merge to main publishes a GitHub release with the .pkg attached,
+  # in three jobs: build (repo and dependency code, read-only token),
+  # attest (signs provenance), publish (writes the release). Only build
+  # checks out the repository.
+  build:
     needs: test
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: macos-15
-    permissions:
-      contents: write
-      actions: write # dispatch the website rebuild
-    # Queue releases instead of racing: two quick merges must not compute
-    # the same next version.
-    concurrency:
-      group: release
-      cancel-in-progress: false
-    env:
-      GH_TOKEN: ${{ github.token }}
+    outputs:
+      skip: ${{ steps.version.outputs.skip }}
+      version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # tags are needed to pick the next version
+          persist-credentials: false
 
       - name: Pick version
         id: version
         run: |
           # No release for an already-released commit (job re-run) or when
-          # only README/AGENTS/CLAUDE.md changed since the last release.
+          # only docs or the website changed since the last release.
           decision=$(./scripts/should_release.sh)
           if [[ "$decision" != "yes" ]]; then
             echo "Skipping release (${decision#no: })."
@@ -65,32 +78,91 @@ jobs:
           version="${SAJILO_VERSION}"
           stamped=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" dist/Sajilo.app/Contents/Info.plist)
           [[ "$stamped" == "$version" ]] || { echo "bundle version $stamped != $version" >&2; exit 1; }
-          cd dist
-          mv Sajilo.pkg "Sajilo-$version.pkg"
+          mkdir release
+          mv dist/Sajilo.pkg "release/Sajilo-$version.pkg"
           # Same file under a fixed name, so releases/latest/download/Sajilo.pkg
-          # (the website's download button) always gets the newest version.
-          cp "Sajilo-$version.pkg" Sajilo.pkg
-          ditto -c -k --keepParent Sajilo.app "Sajilo-$version.app.zip"
+          # (the README's download link) always gets the newest version. The
+          # website links to the versioned file instead.
+          cp "release/Sajilo-$version.pkg" release/Sajilo.pkg
+          ditto -c -k --keepParent dist/Sajilo.app "release/Sajilo-$version.app.zip"
+          cd release
           shasum -a 256 "Sajilo-$version.pkg" Sajilo.pkg "Sajilo-$version.app.zip" > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
-      - name: Publish release
+      - name: Hand off release files
         if: steps.version.outputs.skip != 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: release/
+          if-no-files-found: error
+          overwrite: true # a re-run of this job replaces the earlier upload
+          retention-days: 7
+
+  attest:
+    needs: build
+    if: needs.build.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write # Sigstore signing certificate
+      attestations: write # store the attestation
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release
+      - name: Check files
+        working-directory: release
+        run: shasum -a 256 -c SHA256SUMS.txt
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            release/*.pkg
+            release/*.app.zip
+
+  publish:
+    needs: [build, attest]
+    if: needs.build.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the release and its tag
+      actions: write # dispatch the website rebuild
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release
+
+      - name: Check files
+        working-directory: release
         run: |
-          version="${{ steps.version.outputs.version }}"
-          gh release create "v$version" \
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "bad version '$VERSION'" >&2; exit 1; }
+          for f in "Sajilo-$VERSION.pkg" Sajilo.pkg "Sajilo-$VERSION.app.zip" SHA256SUMS.txt; do
+            [[ -f "$f" ]] || { echo "missing $f" >&2; exit 1; }
+          done
+          shasum -a 256 -c SHA256SUMS.txt
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$VERSION" \
             --target "$GITHUB_SHA" \
-            --title "Sajilo $version" \
+            --title "Sajilo $VERSION" \
             --generate-notes \
-            --notes "Download \`Sajilo-$version.pkg\`, then **right-click → Open** it (the installer is unsigned, so a plain double-click is blocked). See the [README](https://github.com/${{ github.repository }}#install) for setup." \
-            "dist/Sajilo-$version.pkg" \
-            dist/Sajilo.pkg \
-            "dist/Sajilo-$version.app.zip" \
-            dist/SHA256SUMS.txt
+            --notes "Download \`Sajilo-$VERSION.pkg\`, then **right-click → Open** it (the installer is unsigned, so a plain double-click is blocked). See the [README](https://github.com/$GITHUB_REPOSITORY#install) for setup." \
+            "release/Sajilo-$VERSION.pkg" \
+            release/Sajilo.pkg \
+            "release/Sajilo-$VERSION.app.zip" \
+            release/SHA256SUMS.txt
 
       # Releases made with the workflow token don't trigger other workflows,
       # so redeploy the website here: its download button links to the
       # newest versioned .pkg.
       - name: Update website download link
-        if: steps.version.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: gh workflow run pages.yml --ref main
