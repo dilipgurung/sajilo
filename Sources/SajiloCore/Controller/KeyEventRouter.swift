@@ -4,7 +4,7 @@ import AppKit
 public enum KeyAction: Sendable, Equatable {
     case appendChar(Character)
     case backspace
-    case commitSelected            // commit, let the originating key char through (Space)
+    case commitSelected            // commit, let the originating key through (Space, unclassified keys)
     case commitSelectedAndEat      // commit, swallow the originating key char (Return)
     case commitRaw                 // commit the Roman buffer as typed (Shift+Return)
     case cancel
@@ -35,10 +35,12 @@ public enum KeyEventRouter {
         modifierFlags: NSEvent.ModifierFlags,
         hasComposition: Bool
     ) -> KeyAction {
-        guard let chars = characters, let first = chars.first else { return .passThrough }
-
         let mods = modifierFlags.intersection(.deviceIndependentFlagsMask)
         if isShortcut(mods) { return .passThrough }
+        // Any other key the app handles (Forward Delete, Home, Option+letter,
+        // a dead key) must not reach it while marked text is still live.
+        let unclassified: KeyAction = hasComposition ? .commitSelected : .passThrough
+        guard let first = characters?.first else { return unclassified }
 
         switch first {
         case "\u{8}", "\u{7F}":
@@ -88,8 +90,8 @@ public enum KeyEventRouter {
             // `\` and `*` are special transliteration tokens (halant,
             // anusvara, chandrabindu) — pass them into the buffer so
             // the rule transliterator can fold them into the candidate
-            // output. In idle they remain passThrough; the InputController
-            // handles direct-insert there.
+            // output. In idle they remain passThrough; Composer's idle
+            // rules insert the mark directly there.
             if first == "\\" || first == "*" {
                 return .appendChar(first)
             }
@@ -98,7 +100,7 @@ public enum KeyEventRouter {
             }
         }
 
-        return .passThrough
+        return unclassified
     }
 
     public static func classify(event: NSEvent, hasComposition: Bool) -> KeyAction {

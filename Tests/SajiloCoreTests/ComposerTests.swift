@@ -366,13 +366,61 @@ final class ComposerTests: XCTestCase {
         XCTAssertTrue(h.composer.pendingLookup == lookup, "no new lookup")
     }
 
-    func testUnclassifiedKeyPassesThroughWithMarkedTextLive() async {
+    // MARK: - Keys the router doesn't classify
+
+    func testUnclassifiedKeyCommitsHighlightedThenPassesThrough() async {
+        let keys = [
+            "\u{F728}", // Forward Delete
+            "\u{F729}", // Home
+            "\u{F72B}", // End
+            "\u{F72C}", // Page Up
+            "\u{F72D}", // Page Down
+            "\u{F704}", // F1
+        ]
+        for key in keys {
+            let h = Harness()
+            await h.type("ram")
+            await h.press(Key.down)
+            let handled = await h.press(key)
+            XCTAssertFalse(handled, "U+\(String(key.unicodeScalars.first!.value, radix: 16))")
+            XCTAssertEqual(h.field.text, "रम")
+            XCTAssertEqual(h.field.marked, "")
+            XCTAssertEqual(h.composer.state, .idle)
+            XCTAssertFalse(h.panel.isVisible)
+        }
+    }
+
+    func testOptionLetterCommitsThenReachesTheApp() async {
         let h = Harness()
         await h.type("ram")
-        let forwardDelete = await h.press("\u{F728}")
-        let optionA = await h.press("å", .option)
-        XCTAssertFalse(forwardDelete)
-        XCTAssertFalse(optionA)
+        let handled = await h.press("å", .option)
+        XCTAssertFalse(handled)
+        XCTAssertEqual(h.field.text, "रामå")
+        XCTAssertEqual(h.composer.state, .idle)
+    }
+
+    func testDeadKeyCommitsThenReachesTheApp() async {
+        let h = Harness()
+        await h.type("ram")
+        let handled = await h.press("", .option)
+        XCTAssertFalse(handled)
+        XCTAssertEqual(h.field.text, "राम")
+        XCTAssertEqual(h.composer.state, .idle)
+    }
+
+    func testUnclassifiedKeyWithNoCandidatesCommitsRaw() async {
+        let h = Harness()
+        await h.type("xyz")
+        await h.press("\u{F728}")
+        XCTAssertEqual(h.field.text, "xyz")
+        XCTAssertEqual(h.composer.state, .idle)
+    }
+
+    func testCommandFunctionKeyStillPassesThroughWhileComposing() async {
+        let h = Harness()
+        await h.type("ram")
+        let handled = await h.press("\u{F72B}", .command)
+        XCTAssertFalse(handled)
         XCTAssertEqual(h.buffer, "ram")
         XCTAssertEqual(h.field.marked, "ram")
     }

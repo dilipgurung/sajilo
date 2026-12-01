@@ -108,6 +108,32 @@ final class KeyEventRouterTests: XCTestCase {
         XCTAssertEqual(action, .passThrough)
     }
 
+    func testUnclassifiedKeyCommitsWhenComposing() {
+        XCTAssertEqual(classify("\u{F728}", composing: true), .commitSelected)
+        XCTAssertEqual(classify("\u{F704}", composing: true), .commitSelected)
+        XCTAssertEqual(classify("", composing: true), .commitSelected)
+        XCTAssertEqual(
+            KeyEventRouter.classify(characters: "å", modifierFlags: .option, hasComposition: true),
+            .commitSelected
+        )
+    }
+
+    func testUnclassifiedKeyPassesThroughWhenIdle() {
+        XCTAssertEqual(classify("\u{F728}", composing: false), .passThrough)
+        XCTAssertEqual(classify("", composing: false), .passThrough)
+        XCTAssertEqual(
+            KeyEventRouter.classify(characters: "å", modifierFlags: .option, hasComposition: false),
+            .passThrough
+        )
+    }
+
+    func testShortcutWithEmptyCharactersPassesThroughWhenComposing() {
+        XCTAssertEqual(
+            KeyEventRouter.classify(characters: "", modifierFlags: .command, hasComposition: true),
+            .passThrough
+        )
+    }
+
     func testShiftedLetterStillAppends() {
         let action = KeyEventRouter.classify(
             characters: "A",
