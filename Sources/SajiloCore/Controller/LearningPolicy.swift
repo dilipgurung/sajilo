@@ -25,7 +25,9 @@ public enum CommitTrigger: Sendable {
 }
 
 /// Decides whether a commit teaches the learner. Secure input is on while a
-/// password field or `sudo` prompt has focus, whichever app owns it.
+/// secure text field has focus, or while an app such as Terminal has turned
+/// on Secure Keyboard Entry; a plain `sudo` prompt doesn't enable it, which
+/// is why Pause Learning and Clear Learned Words exist.
 @MainActor
 public struct LearningPolicy {
     private let settings: LearningSettings
