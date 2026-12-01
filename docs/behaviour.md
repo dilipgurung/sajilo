@@ -1,6 +1,6 @@
 # Behaviour spec
 
-Keep this section in sync with the code.
+Keep this document in sync with the code.
 
 ## Composition keys
 

@@ -43,7 +43,8 @@ The release path is three jobs:
   `release`, so whole runs execute one at a time and a run's version pick and
   publish happen as a unit. At most one run waits; a newer push replaces the
   waiting run, and the newer run releases everything since the last tag.
-- Re-running the release on an already-released commit is a no-op.
+- Re-running the workflow on an already released commit publishes nothing,
+  because `should_release.sh` reports it as released.
 - Actions are pinned to commit SHAs with the release tag in a trailing
   comment, and Dependabot keeps them updated.
 - CI runs `swift test --only-use-versions-from-resolved-file` and
