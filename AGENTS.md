@@ -119,10 +119,10 @@ swift test                          # run the unit-test suite
 ## Debugging
 
 Open Console.app and filter by subsystem
-`com.gurungdilip.inputmethod.Sajilo`. Categories: `controller`, `engine`,
-`learner`, `panel`, `dict`, `lifecycle`. You generally cannot attach a
-debugger to an IME process — the system spawns it — so `os_log` is the
-primary diagnostic channel.
+`com.gurungdilip.inputmethod.Sajilo`. Categories: `controller`, `learner`,
+`dict`, `lifecycle`. You generally cannot attach a debugger to an IME
+process — the system spawns it — so `os_log` is the primary diagnostic
+channel.
 
 ## Conventions for coding agents
 

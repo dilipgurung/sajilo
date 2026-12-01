@@ -18,7 +18,8 @@ score = baseFrequency + α · uses · exp(−λ · ageDays)
 
 with `α = 100,000` (≈ the top system frequency, so one recent pick promotes a
 word to the top) and `λ = ln2/21d` (half-life 21 days). Ties break on output
-so ordering is deterministic. The learner is always consulted.
+so ordering is deterministic. The learner is always consulted. It reads at
+most the 50 most recently used rows for each normalized input.
 
 Dictionary keys are stored and queried lowercase (capitals only matter to the
 rule layer). Prefix lookups return all exact matches plus the top 32
