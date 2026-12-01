@@ -27,6 +27,9 @@ Download
 3. Switch to it with **Control + Space** or the input-source menu in the
    menu bar, then type `namaste` in any text field.
 
+To verify a download, run
+`gh attestation verify Sajilo-X.Y.Z.pkg --repo dilipgurung/sajilo`.
+
 ## Basic keys
 
 | Key | Action |

@@ -1,9 +1,20 @@
 # Releases
 
-Every merge to `main` publishes a GitHub release: the `release` job in
-`.github/workflows/ci.yml` runs after `test` passes and attaches
+Every merge to `main` publishes a GitHub release: the release jobs in
+`.github/workflows/ci.yml` run after `test` passes and attach
 `Sajilo-<version>.pkg`, `Sajilo-<version>.app.zip` and
 `SHA256SUMS.txt`, with notes generated from the merged PRs.
+
+The release path is three jobs:
+
+1. **`build`** checks out the repo, decides whether to release, picks the
+   version, builds and checksums, and uploads the files as a workflow
+   artifact. It has a read-only token.
+2. **`attest`** downloads the artifact and records build-provenance
+   attestations for the `.pkg` files and the `.app.zip`.
+3. **`publish`** downloads the artifact, creates the GitHub release and
+   dispatches `pages.yml`. It is the only job with `contents: write`; it
+   checks out nothing and runs no repository code.
 
 - **Version:** `scripts/next_version.sh` takes `CFBundleShortVersionString`
   from `Info.plist` (X.Y.Z). If tag `vX.Y.Z` doesn't exist it releases that;
@@ -14,7 +25,7 @@ Every merge to `main` publishes a GitHub release: the `release` job in
   `releases/latest/download/Sajilo.pkg` (the README's download link)
   always resolves to the newest version. The website links to the versioned
   `Sajilo-X.Y.Z.pkg` instead, so the downloaded file names its version; the
-  release job redeploys the site (`gh workflow run pages.yml`) after each
+  `publish` job redeploys the site (`gh workflow run pages.yml`) after each
   release to update that link.
 - The installer window title (`distribution.xml`) and the first line of the
   input menu show the version.
@@ -23,9 +34,18 @@ Every merge to `main` publishes a GitHub release: the `release` job in
   workflow run number); the committed `Info.plist` keeps only the base.
 - **Docs-only merges don't release.** `scripts/should_release.sh` compares
   HEAD with the last release tag. If only `README.md` (at any level),
-  `AGENTS.md`, `CLAUDE.md` or the website (`site/`, `scripts/build_site.py`,
+  `AGENTS.md`, `CLAUDE.md`, `CONTEXT.md`, the top-level `docs/` directory or
+  the website (`site/`, `scripts/build_site.py`,
   `scripts/site_requirements.txt`, `.github/workflows/pages.yml`) changed,
   the release is skipped. Tests still run.
   The next shipping merge releases everything since that tag, docs included.
-- Releases are queued (concurrency group `release`), and re-running the job
-  on an already-released commit is a no-op.
+- Pushes to `main` share one workflow-level concurrency group named
+  `release`, so whole runs execute one at a time and a run's version pick and
+  publish happen as a unit. At most one run waits; a newer push replaces the
+  waiting run, and the newer run releases everything since the last tag.
+- Re-running the release on an already-released commit is a no-op.
+- Actions are pinned to commit SHAs with the release tag in a trailing
+  comment, and Dependabot keeps them updated.
+- CI runs `swift test --only-use-versions-from-resolved-file` and
+  `scripts/bundle.sh` builds with the same flag, so a `Package.swift` change
+  must come with a regenerated `Package.resolved`.

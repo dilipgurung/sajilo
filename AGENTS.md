@@ -49,6 +49,8 @@ Sources/SajiloCore/   # Library: all logic, unit-testable
 Tests/                # XCTest suite
 BundleResources/      # Info.plist, system_dict.tsv (generated), icons, lproj strings
 scripts/              # Build, install, package, release, corpus and site scripts
+                      # pkg_resources/scripts/input_services.sh: shared "stop Sajilo and restart
+                      #   the input agents" functions (install.sh, uninstall.sh, postinstall)
 site/                 # Landing page template, CSS, demo JS
 docs/                 # Developer reference (see Read before you change)
 .github/              # CI, Pages deploy, Dependabot
@@ -88,8 +90,9 @@ swift test                          # run the unit-test suite
 ```
 
 - `bundle.sh` builds a **universal binary (arm64 + x86_64)**.
-- `install.sh` and the `.pkg` postinstall **kill the running Sajilo
-  process** so the freshly installed binary is picked up.
+- `install.sh`, `uninstall.sh` and the `.pkg` postinstall **stop only the
+  installed Sajilo executable**. On install, this lets the new binary be
+  picked up.
 - After the first install, enable the input source: System Settings →
   Keyboard → Text Input → Edit → + → "Nepali" → सजिलो.
 - `bundle.sh` (which `make_pkg.sh` invokes) **refuses to ship a bundle whose
@@ -114,8 +117,10 @@ primary diagnostic channel.
 ## Conventions for coding agents
 
 - Run `swift test` before committing. CI (`.github/workflows/ci.yml`) runs
-  `swift test` and `./scripts/bundle.sh` on every PR, and publishes a
-  release on every merge to `main` that changes more than docs (see
+  `swift test --only-use-versions-from-resolved-file` and
+  `./scripts/bundle.sh` (which builds with the same flag) on every PR, so a
+  `Package.swift` change must come with a regenerated `Package.resolved`.
+- Every merge to `main` that changes more than docs publishes a release (see
   [Releases](docs/releases.md)). Anything merged ships, so keep `main`
   releasable.
 - Add a test for any behaviour change. The IMK controller and the NSPanel are

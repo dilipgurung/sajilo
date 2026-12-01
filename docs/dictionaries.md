@@ -56,6 +56,10 @@ learning, delete the file.
 ./scripts/install.sh                     # then rebuild + reinstall
 ```
 
+Each run prints the SHA-256 of the Wikipedia dump and the Aksharantar
+dataset commit, and `fetch_aksharantar.py --revision <commit>` rebuilds from
+an earlier commit.
+
 Expected end state: `system_dict.tsv` ≈ 30k rows across ~29k unique
 headwords; eval reports 68/68. Individual steps (idempotent, cached under
 `work/corpus/`):
