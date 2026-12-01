@@ -124,12 +124,36 @@ final class ComposerTests: XCTestCase {
         XCTAssertEqual(h.composer.state, .idle)
     }
 
-    func testDigitBeyondCandidatesCommitsRawAndDropsDigit() async {
+    func testDigitBeyondCandidatesIsSwallowedAndChangesNothing() async {
         let h = Harness()
         await h.type("dilip")
+        await h.press(Key.down)
         let handled = await h.press("3")
         XCTAssertTrue(handled)
-        XCTAssertEqual(h.field.text, "dilip")
+        XCTAssertEqual(h.field.text, "")
+        XCTAssertEqual(h.field.marked, "dilip")
+        XCTAssertEqual(h.buffer, "dilip")
+        XCTAssertEqual(h.candidates, ["दिलिप", "दिलीप"])
+        XCTAssertEqual(h.selectedIndex, 1)
+        XCTAssertEqual(h.panel.selectedIndex, 1)
+        XCTAssertTrue(h.panel.isVisible)
+    }
+
+    func testDigitWithNoCandidatesIsSwallowed() async {
+        let h = Harness()
+        await h.type("xyz")
+        let handled = await h.press("1")
+        XCTAssertTrue(handled)
+        XCTAssertEqual(h.field.text, "")
+        XCTAssertEqual(h.buffer, "xyz")
+    }
+
+    func testTabWithNoCandidatesCommitsRaw() async {
+        let h = Harness()
+        await h.type("xyz")
+        let handled = await h.press(Key.tab)
+        XCTAssertTrue(handled)
+        XCTAssertEqual(h.field.text, "xyz")
         XCTAssertEqual(h.composer.state, .idle)
     }
 

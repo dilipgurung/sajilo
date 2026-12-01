@@ -8,7 +8,8 @@ public enum KeyAction: Sendable, Equatable {
     case commitSelectedAndEat      // commit, swallow the originating key char (Return)
     case commitRaw                 // commit the Roman buffer as typed (Shift+Return)
     case cancel
-    case selectIndex(Int)
+    case commitFirst               // Tab; commits the raw buffer when there are no candidates
+    case selectIndex(Int)          // digits 1–9; ignored when out of range
     case moveSelection(Int)
     case moveCaret(Int)            // Left/Right within the Roman buffer
     case commitSelectedThenInsert(String)
@@ -57,7 +58,7 @@ public enum KeyEventRouter {
         case "\u{1B}":
             return hasComposition ? .cancel : .passThrough
         case "\t":
-            return hasComposition ? .selectIndex(0) : .passThrough
+            return hasComposition ? .commitFirst : .passThrough
         case "\u{F700}":
             return hasComposition ? .moveSelection(-1) : .passThrough
         case "\u{F701}":

@@ -43,8 +43,8 @@ final class KeyEventRouterTests: XCTestCase {
         XCTAssertEqual(classify("\u{7F}", composing: true), .backspace)
     }
 
-    func testTabSelectsFirstCandidate() {
-        XCTAssertEqual(classify("\t", composing: true), .selectIndex(0))
+    func testTabCommitsFirstCandidate() {
+        XCTAssertEqual(classify("\t", composing: true), .commitFirst)
     }
 
     func testDigitsSelectCandidatesWhenComposing() {

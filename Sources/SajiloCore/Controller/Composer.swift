@@ -110,8 +110,11 @@ public final class Composer {
         case .cancel:
             cancel(in: field)
             return true
+        case .commitFirst:
+            commitCandidate(at: 0, in: field)
+            return true
         case .selectIndex(let i):
-            commitCandidate(at: i, in: field)
+            if i < state.candidates.count { commitCandidate(at: i, in: field) }
             return true
         case .moveSelection(let delta):
             guard case .composing(let buffer, let candidates, let selected) = state,
