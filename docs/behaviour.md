@@ -34,8 +34,8 @@ With Caps Lock on:
 - Letters pass through as typed; no composition, no candidate window.
   If a word was being composed, the highlighted candidate is committed first
   and the letter is inserted after it.
-- In idle, digits stay ASCII, `.` and `|` stay literal, and `\` / `*` stay
-  literal. No dot run starts.
+- In idle, digits stay ASCII, and `.`, `|`, `\` and `*` stay literal. No dot
+  run starts.
 - Mid-composition, `0`, `.` and `|` commit the highlighted candidate and then
   stay literal. A `.` pressed during a dot run commits the run and then stays
   literal.
