@@ -1,6 +1,6 @@
 # Website
 
-The landing page at <https://dilipgurung.github.io/sajilo/> is built from
+The landing page at <https://sajilotypingformac.com/> is built from
 `site/` plus `README.md` by `scripts/build_site.py` and deployed by
 `.github/workflows/pages.yml` (Pages source: GitHub Actions). PRs that touch
 the site's inputs build it without deploying; merges to `main` deploy.
