@@ -91,4 +91,40 @@ final class UserLearnerTests: XCTestCase {
         boosts = await learner.boostScores(for: "Maa")
         XCTAssertEqual(boosts["मा"]?.matchesInput, true)
     }
+
+    // MARK: - Clearing
+
+    func testClearRemovesEverySelectionAndLearningResumes() async throws {
+        let learner = try UserLearner(inMemory: true)
+        await learner.record(input: "nam", output: "नाम", source: .system)
+        await learner.record(input: "gai*DaakoT", output: "गैंडाकोट", source: .rule)
+        try await learner.clear()
+        let count = await learner.selectionCount()
+        XCTAssertEqual(count, 0)
+        let nam = await learner.boostScores(for: "nam")
+        let gaidakot = await learner.boostScores(for: "gaidakot")
+        XCTAssertEqual(nam, [:])
+        XCTAssertEqual(gaidakot, [:])
+        XCTAssertEqual(learner.boostScoresNow(for: "nam"), [:])
+
+        await learner.record(input: "nam", output: "नाम", source: .system)
+        let again = await learner.boostScores(for: "nam")
+        XCTAssertEqual(again["नाम"]?.userFrequency, 1)
+        XCTAssertEqual(again.count, 1)
+    }
+
+    func testClearLeavesNoLearnedTextInTheFile() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: dir) }
+        let url = dir.appendingPathComponent("learner.sqlite")
+        let marker = "zqxsecretmarker"
+        let learner = try UserLearner(databaseURL: url)
+        for i in 0..<200 {
+            await learner.record(input: "\(marker)\(i)", output: "नाम\(i)", source: .rule)
+        }
+        XCTAssertNotNil(try Data(contentsOf: url).range(of: Data(marker.utf8)))
+        try await learner.clear()
+        XCTAssertNil(try Data(contentsOf: url).range(of: Data(marker.utf8)))
+    }
 }
