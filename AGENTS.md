@@ -70,8 +70,10 @@ docs/                 # Developer reference (see Read before you change)
 - **`InputController` is a thin shim** over the IMK overrides. All
   composition state and logic live in `Controller/Composer.swift`, which
   talks to the text field and the candidate panel through small protocols and
-  is unit tested with fakes. The idle rules (period to danda, `\` and `*`,
-  Devanagari digits) are pure functions in the same file.
+  is unit tested with fakes. The idle rules (`|` to danda, `\` and `*`,
+  Devanagari digits) are pure functions in the same file. The dot key
+  builds a dot run, a composition state of its own (see
+  [Behaviour](docs/behaviour.md#dot-key-and-danda)).
 - **Three ranked sources**: bundled system dict, user dict, learned
   selections (see [Ranking](docs/ranking.md)).
 - **Rule transliterator fallback**: a rule-based Roman → Devanagari layer
@@ -167,5 +169,6 @@ channel.
 - Caret-rect positioning relies on
   `IMKTextInput.attributes(forCharacterIndex:lineHeightRectangle:)`, which a
   few client apps (Electron, some Java) implement poorly. The panel may
-  appear at the wrong position, and auto-danda doesn't work there.
+  appear at the wrong position, and the idle `\` and `*` rules don't work
+  there.
 - No Preferences window yet (view paths).

@@ -43,10 +43,11 @@ contents.
 | ↑ ↓ | Move the highlight |
 | ← → | Move within the word being typed, to fix a letter |
 | Esc | Cancel |
-| `.` after Devanagari | Becomes `।` (stays `.` after a Devanagari digit or a danda) |
+| `.` | Becomes `।` after a word and stays `.` after a number. `..` gives `।।` (after a number, `।`). Three or more stay periods (`...`) |
+| <code>&#124;</code> | Becomes `।` |
 | Digits | Become `०`–`९` |
 | Other keys while typing a word (Home, Page Down, Option+key, …) | Commit the highlighted candidate, then do their usual job |
-| Caps Lock | English mode: letters, digits and `.` are typed as-is |
+| Caps Lock | English mode: letters, digits, `.` and <code>&#124;</code> are typed as-is |
 
 ## Typing guide
 

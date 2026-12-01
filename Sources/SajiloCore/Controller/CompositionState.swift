@@ -47,9 +47,57 @@ public struct CompositionBuffer: Sendable, Equatable {
     }
 }
 
+/// Consecutive `.` presses, held as marked text until another key resolves
+/// them. The context is fixed by the character before the run's first press.
+public struct DotRun: Sendable, Equatable {
+    public enum Context: Sendable, Equatable {
+        /// After a digit: one press is a decimal point.
+        case number
+        /// After anything else: one press ends a sentence.
+        case word
+    }
+
+    public let context: Context
+    public private(set) var presses = 1
+
+    public init(after previous: Character?) {
+        context = previous.map(Self.isDigit) == true ? .number : .word
+    }
+
+    public var text: String {
+        switch (context, presses) {
+        case (.word, 1): "।"
+        case (.word, 2): "।।"
+        case (.number, 1): "."
+        case (.number, 2): "।"
+        default: String(repeating: ".", count: presses)
+        }
+    }
+
+    /// Same cap as the Roman buffer, against a stuck key.
+    @discardableResult
+    public mutating func press() -> Bool {
+        guard presses < CompositionBuffer.maxLength else { return false }
+        presses += 1
+        return true
+    }
+
+    /// Returns false when the run is now empty.
+    public mutating func unpress() -> Bool {
+        presses -= 1
+        return presses > 0
+    }
+
+    private static func isDigit(_ c: Character) -> Bool {
+        guard c.unicodeScalars.count == 1, let v = c.unicodeScalars.first?.value else { return false }
+        return (0x30...0x39).contains(v) || (0x0966...0x096F).contains(v)
+    }
+}
+
 public enum CompositionState: Sendable, Equatable {
     case idle
     case composing(buffer: CompositionBuffer, candidates: CandidateLookup, selectedIndex: Int)
+    case dotRun(DotRun)
 
     public var hasBuffer: Bool {
         if case .composing(let b, _, _) = self { return !b.isEmpty }

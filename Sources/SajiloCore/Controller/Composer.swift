@@ -41,6 +41,11 @@ public final class Composer {
     private let learning: LearningPolicy
     /// The in-flight candidate lookup, exposed so tests can await it.
     private(set) var pendingLookup: Task<Void, Never>?
+    /// The last character this composer put into the document, kept only
+    /// while nothing else can have moved the caret since. It decides a dot
+    /// run's context before the document is asked, because some clients
+    /// report their text late or not at all.
+    private var lastInserted: Character?
     private static let windowSize = 9
 
     public init(
@@ -59,39 +64,112 @@ public final class Composer {
         modifierFlags: NSEvent.ModifierFlags,
         in field: HostTextField
     ) -> Bool {
-        // Caps Lock (English mode) skips the idle rules: digits, `.`, `\`
-        // and `*` go through untouched.
-        if !state.hasBuffer, !KeyEventRouter.isEnglishMode(modifierFlags),
-           !KeyEventRouter.isShortcut(modifierFlags),
-           let replacement = IdleKeys.replacement(
-               for: characters ?? "",
-               textBeforeCaret: field.textBeforeCaret(utf16Length:)
-           ) {
-            field.insertText(replacement)
-            return true
-        }
-
-        let action = KeyEventRouter.classify(
-            characters: characters,
-            modifierFlags: modifierFlags,
-            hasComposition: state.hasBuffer
-        )
-        return process(action, in: field)
+        let consumed = route(characters ?? "", modifierFlags, in: field)
+        // The app handles the key, and may move the caret or insert text.
+        if !consumed { lastInserted = nil }
+        return consumed
     }
 
-    /// Commits the highlighted candidate (or the raw buffer) and goes idle.
-    /// The app asked for this, not the user, so it teaches the learner nothing.
+    /// Commits the highlighted candidate, the raw buffer or the dot run, and
+    /// goes idle. The app asked for this, not the user, so it teaches the
+    /// learner nothing.
     public func commit(in field: HostTextField) {
-        finishLookup(in: field)
-        commitSelectedAndReset(in: field, trigger: .implicit)
+        if case .dotRun(let run) = state {
+            insert(run.text, in: field)
+            reset()
+        } else {
+            finishLookup(in: field)
+            commitSelectedAndReset(in: field, trigger: .implicit)
+        }
+        lastInserted = nil
     }
 
     public func cancel(in field: HostTextField) {
         field.clearMarkedText()
         reset()
+        lastInserted = nil
     }
 
-    private func process(_ action: KeyAction, in field: HostTextField) -> Bool {
+    private func route(_ characters: String, _ modifierFlags: NSEvent.ModifierFlags, in field: HostTextField) -> Bool {
+        if case .dotRun(let run) = state {
+            return dotRunKey(run, characters, modifierFlags, in: field)
+        }
+        if !state.hasBuffer, idleKey(characters, modifierFlags, in: field) {
+            return true
+        }
+        let action = KeyEventRouter.classify(
+            characters: characters,
+            modifierFlags: modifierFlags,
+            hasComposition: state.hasBuffer
+        )
+        return process(action, modifierFlags, in: field)
+    }
+
+    /// Keys with a meaning of their own while nothing is composed. Returns
+    /// false, doing nothing, for any other key. Caps Lock (English mode)
+    /// and shortcuts skip them all.
+    private func idleKey(_ characters: String, _ modifierFlags: NSEvent.ModifierFlags, in field: HostTextField) -> Bool {
+        guard !KeyEventRouter.isEnglishMode(modifierFlags), !KeyEventRouter.isShortcut(modifierFlags) else {
+            return false
+        }
+        if characters == "." {
+            let previous = lastInserted ?? field.textBeforeCaret(utf16Length: 1)?.last
+            showDotRun(DotRun(after: previous), in: field)
+            return true
+        }
+        guard let replacement = IdleKeys.replacement(
+            for: characters,
+            textBeforeCaret: field.textBeforeCaret(utf16Length:)
+        ) else { return false }
+        insert(replacement, in: field)
+        return true
+    }
+
+    /// A shortcut leaves the run in place, as it does a composition. `.`
+    /// extends it, Backspace shortens it and Escape drops it. Any other key
+    /// commits it and then acts as it would in idle.
+    private func dotRunKey(
+        _ run: DotRun,
+        _ characters: String,
+        _ modifierFlags: NSEvent.ModifierFlags,
+        in field: HostTextField
+    ) -> Bool {
+        if KeyEventRouter.isShortcut(modifierFlags) { return false }
+        var run = run
+        switch characters {
+        case "." where !KeyEventRouter.isEnglishMode(modifierFlags):
+            if run.press() { showDotRun(run, in: field) }
+            return true
+        case "\u{8}", "\u{7F}":
+            if run.unpress() {
+                showDotRun(run, in: field)
+            } else {
+                field.clearMarkedText()
+                reset()
+            }
+            return true
+        case "\u{1B}":
+            field.clearMarkedText()
+            reset()
+            return true
+        default:
+            insert(run.text, in: field)
+            reset()
+            return route(characters, modifierFlags, in: field)
+        }
+    }
+
+    private func showDotRun(_ run: DotRun, in field: HostTextField) {
+        state = .dotRun(run)
+        field.setMarkedText(run.text, caretOffset: run.text.utf16.count)
+    }
+
+    private func insert(_ text: String, in field: HostTextField) {
+        field.insertText(text)
+        lastInserted = text.last
+    }
+
+    private func process(_ action: KeyAction, _ modifierFlags: NSEvent.ModifierFlags, in field: HostTextField) -> Bool {
         switch action {
         case .commitSelected, .commitSelectedAndEat, .commitFirst, .selectIndex, .commitSelectedThenInsert:
             finishLookup(in: field)
@@ -150,15 +228,7 @@ public final class Composer {
             return true
         case .commitSelectedThenInsert(let s):
             commitSelectedAndReset(in: field)
-            // Decided from the document after the commit, so a committed
-            // Devanagari word turns `.` into a danda and raw Latin doesn't.
-            if s == ".", IdleKeys.endsDevanagariWord(field.textBeforeCaret(utf16Length: 2)) {
-                field.insertText("।")
-            } else if s.count == 1, let digit = s.first?.wholeNumberValue, (0...9).contains(digit) {
-                field.insertText(IdleKeys.devanagariDigit(digit))
-            } else {
-                field.insertText(s)
-            }
+            if !idleKey(s, modifierFlags, in: field) { insert(s, in: field) }
             return true
         case .passThrough:
             return false
@@ -178,7 +248,7 @@ public final class Composer {
             return
         }
         let chosen = candidates[index]
-        field.insertText(chosen.output)
+        insert(chosen.output, in: field)
         if learning.shouldRecord(trigger), let engine = engine() {
             let input = buffer.text
             Task { await engine.recordSelection(input: input, output: chosen.output, source: chosen.source) }
@@ -191,14 +261,14 @@ public final class Composer {
         if selected < candidates.count {
             commitCandidate(at: selected, in: field, trigger: trigger)
         } else {
-            field.insertText(buffer.text)
+            insert(buffer.text, in: field)
             reset()
         }
     }
 
     private func commitRawAndReset(in field: HostTextField) {
         guard case .composing(let buffer, _, _) = state else { return }
-        field.insertText(buffer.text)
+        insert(buffer.text, in: field)
         reset()
     }
 
@@ -245,8 +315,8 @@ enum IdleKeys {
         textBeforeCaret: (_ utf16Length: Int) -> String?
     ) -> String? {
         switch characters {
-        case ".":
-            return endsDevanagariWord(textBeforeCaret(2)) ? "।" : nil
+        case "|":
+            return "।"
         // Combining marks attach to the akshara directly, never across a space.
         case "\\":
             return startsWithDevanagariLetter(textBeforeCaret(1)) ? "्" : nil
@@ -259,22 +329,12 @@ enum IdleKeys {
         }
     }
 
-    /// True when `.` typed after `text` should become a danda: the last
-    /// character is a Devanagari letter, or a single space right after one.
-    static func endsDevanagariWord(_ text: String?) -> Bool {
-        guard let text else { return false }
-        let chars = Array(text)
-        guard let last = chars.last else { return false }
-        if isDevanagariLetter(last) { return true }
-        return last == " " && chars.count >= 2 && isDevanagariLetter(chars[chars.count - 2])
-    }
-
     static func devanagariDigit(_ d: Int) -> String {
         ["०", "१", "२", "३", "४", "५", "६", "७", "८", "९"][d]
     }
 
     /// The Devanagari block minus the danda, double danda and digits, which
-    /// end or sit outside a word: `..` gives `।.`, and `3.14` gives `३.१४`.
+    /// end or sit outside a word, so `5*3` gives `५*३`.
     private static func isDevanagariLetter(_ c: Character) -> Bool {
         guard let v = c.unicodeScalars.first?.value else { return false }
         return (0x0900...0x097F).contains(v) && !(0x0964...0x096F).contains(v)
