@@ -2,9 +2,9 @@
 
 Sajilo typing for Mac.
 
-A macOS Input Method (IME) that converts Roman input into Nepali (Devanagari)
+A macOS input method that converts Roman input into Nepali (Devanagari)
 script — the desktop equivalent of Google Input Tools for Nepali. Type
-`namaste` and get `नमस्ते`. The IME learns from your selections and reorders
+`namaste` and get `नमस्ते`. Sajilo learns from your selections and reorders
 future candidates based on what you pick.
 
 ## Requirements
@@ -46,7 +46,7 @@ Download
 
 Common words come from the dictionary, so a rough spelling usually works. The
 rules below are for names and new words. If the first suggestion is wrong,
-pick another one: the IME remembers it next time.
+pick another one: Sajilo remembers it next time.
 
 Vowels (after a consonant they become the matching vowel sign):
 
@@ -97,7 +97,7 @@ For example,
 
 A capital also offers the lowercase reading as an alternative, so a word you
 capitalize by accident still shows up. Use Shift for these capitals: with Caps
-Lock on, the IME types English instead (see Basic keys). The other capitals
+Lock on, Sajilo types English instead (see Basic keys). The other capitals
 (`K`, `M`, `P`, …) are the same as lowercase.
 
 Special keys, typed as part of the word:
@@ -124,7 +124,7 @@ Less common letters:
 
 ## Adding your own words
 
-Choose **Open User Dictionary…** from the IME's input-source menu and add one
+Choose **Open User Dictionary…** from Sajilo's input-source menu and add one
 line per word, tab-separated:
 
 ```
