@@ -29,9 +29,7 @@ public final class IMEServices {
                 fallback: RuleDictionarySource()
             )
             let watcher = UserDictionaryWatcher(url: userDict) { [weak dictMgr] in
-                do { try dictMgr?.reloadUserDictionary() } catch {
-                    Log.dict.error("reloadUserDictionary failed: \(error.localizedDescription, privacy: .public)")
-                }
+                dictMgr?.reloadUserDictionary()
             }
             watcher.start()
 
