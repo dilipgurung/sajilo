@@ -4,21 +4,22 @@ Keep this document in sync with the code.
 
 ## Composition keys
 
-| Key              | Action                                                                                                            |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Latin letters    | Insert into the buffer at the caret; refresh candidates                                                           |
-| Backspace        | Delete the character before the caret (exit composition if the buffer empties; no-op with the caret at the start) |
-| Space            | Commit the highlighted candidate, then insert a literal space                                                     |
-| Return           | Commit the highlighted candidate; caret stays at end of word (no newline inserted)                                |
-| Shift+Return     | Commit the raw Roman buffer as typed (no conversion)                                                              |
-| Escape           | Cancel composition                                                                                                |
-| Tab              | Commit candidate #1                                                                                               |
-| Digits 1–9       | Commit candidate at that index                                                                                    |
-| Punctuation      | Commit the _highlighted_ candidate (not necessarily #1), then insert the punctuation                              |
-| Arrow Up/Down    | Move candidate selection                                                                                          |
-| Arrow Left/Right | Move the caret within the Roman buffer (clamped to its ends); never commits                                       |
-| Cmd / Ctrl chord | Pass through unchanged                                                                                            |
-| Caps Lock on     | English mode, see below                                                                                           |
+| Key                                                                                           | Action                                                                                                            |
+| --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Latin letters                                                                                 | Insert into the buffer at the caret; refresh candidates. The buffer stops accepting letters at 64                 |
+| Backspace                                                                                     | Delete the character before the caret (exit composition if the buffer empties; no-op with the caret at the start) |
+| Space                                                                                         | Commit the highlighted candidate, then insert a literal space                                                     |
+| Return                                                                                        | Commit the highlighted candidate; caret stays at end of word (no newline inserted)                                |
+| Shift+Return                                                                                  | Commit the raw Roman buffer as typed (no conversion)                                                              |
+| Escape                                                                                        | Cancel composition                                                                                                |
+| Tab                                                                                           | Commit candidate #1; with no candidates, commit the raw buffer                                                    |
+| Digits 1–9                                                                                    | Commit candidate at that index; a digit beyond the candidate list is ignored                                      |
+| Punctuation                                                                                   | Commit the _highlighted_ candidate (not necessarily #1), then insert the punctuation                              |
+| Arrow Up/Down                                                                                 | Move candidate selection                                                                                          |
+| Arrow Left/Right                                                                              | Move the caret within the Roman buffer (clamped to its ends); never commits                                       |
+| Cmd / Ctrl chord                                                                              | Pass through unchanged                                                                                            |
+| Any other key (Forward Delete, Home, End, Page Up/Down, function keys, Option+key, dead keys) | Commit the highlighted candidate, then pass the key through                                                       |
+| Caps Lock on                                                                                  | English mode, see below                                                                                           |
 
 ## Caps Lock: English mode
 
@@ -40,7 +41,7 @@ is on, Caps Lock is expected to switch input sources instead (not yet
 verified with Sajilo).
 
 Code: `KeyEventRouter.isEnglishMode` and the idle branch of
-`InputController.handleOnMain`.
+`Controller/Composer.swift`.
 
 ## Period-to-danda auto-conversion
 
@@ -49,11 +50,17 @@ space past it** — typing `.` is converted to `।`. The decision is made by
 reading the document directly, so it works for any Devanagari in the editor
 (freshly typed, typed earlier, or pasted).
 
+"One space" means exactly one U+0020, so a newline or tab does not count.
+Devanagari digits, `।` and `॥` do not count as Devanagari characters for this
+rule, so a period typed directly after a Devanagari digit stays a period. Cmd
+and Ctrl chords are never converted in idle; they pass through.
+
 - `dilip.` → `दिलिप।` (the mid-composition `.` path also converts)
 - `namaste<Space>.` → `नमस्ते ।` (one space — still in range)
 - `namaste<Space><Space>.` → `नमस्ते  .` (two spaces — out of range)
 - Caret at end of existing `नमस्ते`, type `.` → `नमस्ते।`
 - `namaste<Space>hi.` → `नमस्ते hi.` (caret after Latin, period literal)
+- `3.14` → `३.१४` (caret after a Devanagari digit, period literal)
 
 A second `.` typed immediately after an auto-danda stays literal (`..` →
 `।.`): a danda before the caret counts as already-terminated. Backspacing the
@@ -67,6 +74,7 @@ literally.
 
 While Sajilo is the active input source, ASCII digits typed in idle
 become `०१२३४५६७८९`. For ASCII digits, turn on Caps Lock (English mode).
+Cmd and Ctrl chords are never converted in idle; they pass through.
 
 - `123` → `१२३`
 - `namaste<Tab>123` → `नमस्ते१२३`
@@ -81,6 +89,9 @@ For words already committed (or pasted), with the caret right after a
 Devanagari character in idle, `\` inserts a halant and `*` inserts an
 anusvara. Chandrabindu in idle isn't supported (it's a two-keystroke
 sequence); type the word from scratch with `**` instead.
+
+Neither converts after a Devanagari digit or a danda (`5*3` → `५*३`). Cmd and
+Ctrl chords are never converted in idle; they pass through.
 
 ## Rule transliterator: multi-candidate branching
 

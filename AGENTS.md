@@ -44,7 +44,7 @@ Sources/Sajilo/       # Thin executable: IMKServer bootstrap
 Sources/SajiloCore/   # Library: all logic, unit-testable
 ├── Engine/           # Trie, ranker, suggestion engine, rule transliterator
 ├── Persistence/      # Dictionaries, learner (GRDB), user dictionary watcher
-├── Controller/       # IMKInputController, state machine, key router
+├── Controller/       # InputController (IMK shim), Composer (composition logic), key router
 ├── UI/               # NSPanel + SwiftUI candidate window
 └── Support/          # Logger, paths
 Tests/                # XCTest suite
@@ -61,8 +61,16 @@ docs/                 # Developer reference (see Read before you change)
 
 - **Engine is an `actor`**, lookups are `async`. The `IMKInputController` is
   on the main actor (via `MainActor.assumeIsolated` because IMK overrides
-  inherit non-isolation regardless of decoration). Lookups are tagged with
-  a token so fast typing cancels stale results.
+  inherit non-isolation regardless of decoration). Each keystroke cancels
+  the previous lookup, and a commit that arrives before the lookup returns
+  computes the candidates synchronously through
+  `SuggestionEngine.candidatesNow`, so it always commits what the finished
+  lookup would have shown.
+- **`InputController` is a thin shim** over the IMK overrides. All
+  composition state and logic live in `Controller/Composer.swift`, which
+  talks to the text field and the candidate panel through small protocols and
+  is unit tested with fakes. The idle rules (period to danda, `\` and `*`,
+  Devanagari digits) are pure functions in the same file.
 - **Three ranked sources**: bundled system dict, user dict, learned
   selections (see [Ranking](docs/ranking.md)).
 - **Rule transliterator fallback**: a rule-based Roman → Devanagari layer
@@ -124,8 +132,9 @@ primary diagnostic channel.
 - Every merge to `main` that changes more than docs publishes a release (see
   [Releases](docs/releases.md)). Anything merged ships, so keep `main`
   releasable.
-- Add a test for any behaviour change. The IMK controller and the NSPanel are
-  not unit tested — verify those manually in TextEdit.
+- Add a test for any behaviour change. Composition logic is unit tested
+  through `Composer`; the IMK shim (`InputController`, `IMKTextField`) and
+  the NSPanel are not, so verify those manually in TextEdit.
 - Keep [docs/behaviour.md](docs/behaviour.md),
   [docs/ranking.md](docs/ranking.md), and the README's Basic keys and Typing
   guide, in sync with the code.

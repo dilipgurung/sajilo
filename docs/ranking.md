@@ -29,5 +29,7 @@ Rule-transliterated candidates come after the ranked list. When the window
 capitals, which ask for a retroflex reading — displacing prefix completions
 but never exact matches.
 
+The asynchronous and synchronous lookup paths share one ranking function.
+
 Code: `Engine/Ranker.swift`, `Engine/SuggestionEngine.swift`,
 `Persistence/DictionaryManager.swift`.

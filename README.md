@@ -39,12 +39,13 @@ attested and have the same contents.
 | Space | Commit the highlighted candidate, then insert a space |
 | Return | Commit the highlighted candidate (no newline) |
 | Shift+Return | Commit the typed Roman letters as-is |
-| Tab / 1–9 | Commit the first / Nth candidate |
+| Tab / 1–9 | Commit the first / Nth candidate. With no candidates, Tab commits the typed letters; a number past the list does nothing |
 | ↑ ↓ | Move the highlight |
 | ← → | Move within the word being typed, to fix a letter |
 | Esc | Cancel |
-| `.` after Devanagari | Becomes `।` |
+| `.` after Devanagari | Becomes `।` (stays `.` after a Devanagari digit or a danda) |
 | Digits | Become `०`–`९` |
+| Other keys while typing a word (Home, Page Down, Option+key, …) | Commit the highlighted candidate, then do their usual job |
 | Caps Lock | English mode: letters, digits and `.` are typed as-is |
 
 ## Typing guide
