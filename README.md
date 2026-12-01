@@ -2,9 +2,9 @@
 
 Sajilo typing for Mac.
 
-A macOS Input Method (IME) that converts Roman input into Nepali (Devanagari)
+A macOS input method that converts Roman input into Nepali (Devanagari)
 script — the desktop equivalent of Google Input Tools for Nepali. Type
-`namaste` and get `नमस्ते`. The IME learns from your selections and reorders
+`namaste` and get `नमस्ते`. Sajilo learns from your selections and reorders
 future candidates based on what you pick.
 
 ## Requirements
@@ -27,6 +27,11 @@ Download
 3. Switch to it with **Control + Space** or the input-source menu in the
    menu bar, then type `namaste` in any text field.
 
+To verify a download, run
+`gh attestation verify Sajilo-X.Y.Z.pkg --repo dilipgurung/sajilo`. It works
+for the fixed-name `Sajilo.pkg` too: both files are attested and have the same
+contents.
+
 ## Basic keys
 
 | Key | Action |
@@ -34,19 +39,20 @@ Download
 | Space | Commit the highlighted candidate, then insert a space |
 | Return | Commit the highlighted candidate (no newline) |
 | Shift+Return | Commit the typed Roman letters as-is |
-| Tab / 1–9 | Commit the first / Nth candidate |
+| Tab / 1–9 | Commit the first / Nth candidate. With no candidates, Tab commits the typed letters; a number past the list does nothing |
 | ↑ ↓ | Move the highlight |
 | ← → | Move within the word being typed, to fix a letter |
 | Esc | Cancel |
-| `.` after Devanagari | Becomes `।` |
+| `.` after Devanagari | Becomes `।` (stays `.` after a Devanagari digit or a danda) |
 | Digits | Become `०`–`९` |
+| Other keys while typing a word (Home, Page Down, Option+key, …) | Commit the highlighted candidate, then do their usual job |
 | Caps Lock | English mode: letters, digits and `.` are typed as-is |
 
 ## Typing guide
 
 Common words come from the dictionary, so a rough spelling usually works. The
 rules below are for names and new words. If the first suggestion is wrong,
-pick another one: the IME remembers it next time.
+pick another one: Sajilo remembers it next time.
 
 Vowels (after a consonant they become the matching vowel sign):
 
@@ -97,7 +103,7 @@ For example,
 
 A capital also offers the lowercase reading as an alternative, so a word you
 capitalize by accident still shows up. Use Shift for these capitals: with Caps
-Lock on, the IME types English instead (see Basic keys). The other capitals
+Lock on, Sajilo types English instead (see Basic keys). The other capitals
 (`K`, `M`, `P`, …) are the same as lowercase.
 
 Special keys, typed as part of the word:
@@ -124,7 +130,7 @@ Less common letters:
 
 ## Adding your own words
 
-Choose **Open User Dictionary…** from the IME's input-source menu and add one
+Choose **Open User Dictionary…** from Sajilo's input-source menu and add one
 line per word, tab-separated:
 
 ```
@@ -132,6 +138,23 @@ roman<TAB>देवनागरी[<TAB>frequency]
 ```
 
 Save the file and it reloads immediately — no restart needed.
+
+## Privacy
+
+Sajilo learns from the words you pick. It stores the Roman letters you typed
+and the word you chose in
+`~/Library/Application Support/Sajilo/learner.sqlite`, on your Mac. Sajilo
+makes no network connections.
+
+It records nothing while macOS secure input is on, as it is in password
+fields, or when a word is finished because you switched apps.
+
+A Terminal prompt such as `sudo` is not a password field unless Terminal's
+Secure Keyboard Entry is on, so switch to ABC before typing a password there.
+
+**Pause Learning** in the सजिलो input menu stops learning; words already
+learned still rank suggestions. **Clear Learned Words ▸ Clear Now** erases
+everything learned.
 
 ## Uninstall
 

@@ -4,6 +4,9 @@ Sajilo is a macOS input method for typing Nepali phonetically: the user types
 Roman letters and picks a Devanagari word from a list of suggestions. This
 glossary fixes the words we use for the product and how users meet it.
 
+The _Avoid_ lists apply to user-facing text; developer documentation may use
+"IME".
+
 ## Language
 
 ### Naming
@@ -25,7 +28,8 @@ they find it: searching "Nepali" works, searching "Sajilo" in Latin may not.
 Docs write it "सजिलो (Sajilo)" so Latin readers can link the two. The app
 bundle's own name (`CFBundleName`) stays "Sajilo" in English. Its ID,
 `com.gurungdilip.inputmethod.Sajilo.Nepali`, must not change: existing
-installs refer to the input source by that ID.
+installs refer to the input source by that ID (see the
+[hard constraint](AGENTS.md#hard-constraint) in AGENTS.md).
 _Avoid_: IME, keyboard, input tool
 
 ### Typing
