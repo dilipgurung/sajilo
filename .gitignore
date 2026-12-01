@@ -10,6 +10,7 @@ DerivedData/
 *.dylib
 Sajilo.app/
 dist/
+.Sajilo
 
 # Corpus pipeline (scripts/corpus/) — large intermediates, regenerable
 work/

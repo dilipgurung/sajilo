@@ -8,6 +8,11 @@ it. The IME learns from selections and reorders future candidates by
 frequency + recency. End-user docs live in `README.md`; this
 file holds everything technical.
 
+## Workspace
+
+`.sajilo/` is your dumping ground for context, plans, temp files, and
+worktrees. It is gitignored. Put scratch output there, not in the repo root.
+
 ## Contents
 
 1. [Overview and layout](#overview-and-layout)
@@ -172,21 +177,21 @@ Keep this section in sync with the code.
 
 ### Composition keys
 
-| Key | Action |
-|---|---|
-| Latin letters | Insert into the buffer at the caret; refresh candidates |
-| Backspace | Delete the character before the caret (exit composition if the buffer empties; no-op with the caret at the start) |
-| Space | Commit the highlighted candidate, then insert a literal space |
-| Return | Commit the highlighted candidate; caret stays at end of word (no newline inserted) |
-| Shift+Return | Commit the raw Roman buffer as typed (no conversion) |
-| Escape | Cancel composition |
-| Tab | Commit candidate #1 |
-| Digits 1–9 | Commit candidate at that index |
-| Punctuation | Commit the *highlighted* candidate (not necessarily #1), then insert the punctuation |
-| Arrow Up/Down | Move candidate selection |
-| Arrow Left/Right | Move the caret within the Roman buffer (clamped to its ends); never commits |
-| Cmd / Ctrl chord | Pass through unchanged |
-| Caps Lock on | English mode, see below |
+| Key              | Action                                                                                                            |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Latin letters    | Insert into the buffer at the caret; refresh candidates                                                           |
+| Backspace        | Delete the character before the caret (exit composition if the buffer empties; no-op with the caret at the start) |
+| Space            | Commit the highlighted candidate, then insert a literal space                                                     |
+| Return           | Commit the highlighted candidate; caret stays at end of word (no newline inserted)                                |
+| Shift+Return     | Commit the raw Roman buffer as typed (no conversion)                                                              |
+| Escape           | Cancel composition                                                                                                |
+| Tab              | Commit candidate #1                                                                                               |
+| Digits 1–9       | Commit candidate at that index                                                                                    |
+| Punctuation      | Commit the _highlighted_ candidate (not necessarily #1), then insert the punctuation                              |
+| Arrow Up/Down    | Move candidate selection                                                                                          |
+| Arrow Left/Right | Move the caret within the Roman buffer (clamped to its ends); never commits                                       |
+| Cmd / Ctrl chord | Pass through unchanged                                                                                            |
+| Caps Lock on     | English mode, see below                                                                                           |
 
 ### Caps Lock: English mode
 
@@ -298,10 +303,11 @@ A single final `a` is the inherent schwa, so a final ा needs `aa`. `Tika` →
 
 Rule-layer examples (dictionary words rank above these, but at least one rule
 reading, two when the input has capitals, always gets a slot):
+
 - `miThaai` → मिठाइ (with मिथाइ also offered).
 - `daakTar` → दाक्टर (with दाक्तर alternative).
 
-Word-start specials: `om` → ॐ fires whenever the buffer *starts* with `om`
+Word-start specials: `om` → ॐ fires whenever the buffer _starts_ with `om`
 (`omkaar` → ॐकार by default, ओम्कार as an alternative). `ri` / `rri` /
 `rree` are vocalic only at word start or after a consonant, so `harri` →
 हर्रि. `yna` (ञ) is the only token with a split alternative (य्न).
@@ -331,7 +337,7 @@ was typed.
 Candidates are sorted in **tiers**:
 
 1. **Exact** — the dictionary key equals the typed input (case-insensitive),
-   OR the user picked this output for this *literal* input (case-insensitive)
+   OR the user picked this output for this _literal_ input (case-insensitive)
    recently: decayed uses ≥ 0.5, i.e. one pick stays exact for 21 days, two
    picks for 42, and so on.
 2. **Everything else** — prefix completions, stale picks, and picks that only
@@ -388,11 +394,11 @@ IME menu: **Open User Dictionary…**.
 
 Ways to add a word the IME doesn't know:
 
-| Scope | Where | Reload | Use when |
-|---|---|---|---|
-| Just-typed word | nothing — commit the rule candidate | Instant (learner) | Rule output is correct; occasional word |
-| Your machine | `user_dict.tsv` | Live (file watcher) | Reused words; fixing wrong rule output (e.g. `nepal` → नेपल should be नेपाल) |
-| Every install | `scripts/corpus/lemma_seed.tsv` | `build_dict.py` + `install.sh` | Words that should ship in the bundle |
+| Scope           | Where                               | Reload                         | Use when                                                                   |
+| --------------- | ----------------------------------- | ------------------------------ | -------------------------------------------------------------------------- |
+| Just-typed word | nothing — commit the rule candidate | Instant (learner)              | Rule output is correct; occasional word                                    |
+| Your machine    | `user_dict.tsv`                     | Live (file watcher)            | Reused words; fixing wrong rule output (e.g. `nepal` → नेपल should be नेपाल) |
+| Every install   | `scripts/corpus/lemma_seed.tsv`     | `build_dict.py` + `install.sh` | Words that should ship in the bundle                                       |
 
 ### Learned selections
 
