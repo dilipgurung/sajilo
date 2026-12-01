@@ -91,6 +91,9 @@ docs/                 # Developer reference (see Read before you change)
 
 ## Build, test, install, package
 
+`make help` lists shortcuts for these and for the website, dictionary,
+icons and logs. The `Makefile` only wraps the scripts below.
+
 ```bash
 swift test                          # run the unit-test suite
 ./scripts/install.sh                # build, bundle, install to ~/Library/Input Methods/, restart input agents

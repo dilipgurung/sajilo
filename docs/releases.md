@@ -34,8 +34,8 @@ The release path is three jobs:
   workflow run number); the committed `Info.plist` keeps only the base.
 - **Docs-only merges don't release.** `scripts/should_release.sh` compares
   HEAD with the last release tag. If only `README.md` (at any level),
-  `AGENTS.md`, `CLAUDE.md`, `CONTEXT.md`, the repo-root `.gitignore`, the
-  top-level `docs/` directory or the website (`site/`,
+  `AGENTS.md`, `CLAUDE.md`, `CONTEXT.md`, the repo-root `.gitignore` or
+  `Makefile`, the top-level `docs/` directory or the website (`site/`,
   `scripts/build_site.py`, `scripts/site_requirements.txt`,
   `.github/workflows/pages.yml`) changed, the release is skipped. Tests still
   run.
