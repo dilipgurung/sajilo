@@ -18,7 +18,8 @@ worktrees. It is gitignored. Put scratch output there, not in the repo root.
 Keep the input source ID `com.gurungdilip.inputmethod.Sajilo.Nepali` exactly
 as it is in `BundleResources/Info.plist` and both `InfoPlist.strings` files
 (`en.lproj`, `ne.lproj`). It must never change: existing installs refer to
-the input source by that ID.
+the input source by that ID. A unit test pins the ID, so changing it fails
+`swift test`.
 
 ## Read before you change
 

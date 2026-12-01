@@ -47,10 +47,15 @@ SQLite at `~/Library/Application Support/Sajilo/learner.sqlite`. Schema:
 `(input, normalized_input, output, frequency, last_used, source)` per unique
 pair; each recorded commit increments `frequency` and refreshes `last_used`.
 
-A selection is recorded only when the user commits with Space, Return, Tab, a
-digit or punctuation. Nothing is recorded when the app ends composition
-(switching apps, clicking elsewhere), while "Pause Learning" is on
-(UserDefaults key `learningPaused`), or while macOS secure input is enabled.
+A selection is recorded whenever a key press commits a candidate: Space,
+Return, Tab, a digit, punctuation, a letter typed with Caps Lock on, or any
+other key that commits the word (Forward Delete, Home, Option+key and so on).
+Shift+Return commits the raw Roman letters, which are not a candidate, so it
+records nothing. The only commit of a candidate that is not recorded is the
+one the app triggers by ending composition (switching apps, clicking
+elsewhere). Separately, nothing at all is recorded while "Pause Learning" is
+on (UserDefaults key `learningPaused`) or while macOS secure input is
+enabled.
 `Controller/LearningPolicy.swift` is the single place that decides.
 
 The input menu has "Pause Learning" and "Clear Learned Words ▸ Clear Now".

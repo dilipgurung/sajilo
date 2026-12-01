@@ -28,9 +28,9 @@ Download
    menu bar, then type `namaste` in any text field.
 
 To verify a download, run
-`gh attestation verify Sajilo-X.Y.Z.pkg --repo dilipgurung/sajilo`. It also
-works for `Sajilo.pkg` from the download link (use that name): both files are
-attested and have the same contents.
+`gh attestation verify Sajilo-X.Y.Z.pkg --repo dilipgurung/sajilo`. It works
+for the fixed-name `Sajilo.pkg` too: both files are attested and have the same
+contents.
 
 ## Basic keys
 

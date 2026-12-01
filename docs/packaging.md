@@ -7,9 +7,9 @@
   with `pkgbuild` + `productbuild`; UI screens come from
   `scripts/pkg_resources/`. Output is per-user only (no sudo). It is
   unsigned (see [Known limitations](../AGENTS.md#known-limitations)).
-- `uninstall.sh` removes `~/Library/Input Methods/Sajilo.app`, kills any
-  running instance, restarts the input agents, and (with confirmation)
-  wipes `~/Library/Application Support/Sajilo/` (`user_dict.tsv`,
+- `uninstall.sh` removes `~/Library/Input Methods/Sajilo.app`, stops the
+  installed Sajilo executable, restarts the input agents, and (with
+  confirmation) wipes `~/Library/Application Support/Sajilo/` (`user_dict.tsv`,
   `learner.sqlite`). The stale "सजिलो" entry in System
   Settings → Input Sources must then be removed manually with `−`.
 - The packaged `.app` includes `system_dict.tsv` (corpus-built, seed already
