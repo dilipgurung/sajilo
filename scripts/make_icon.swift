@@ -3,13 +3,12 @@
 //
 //   swift scripts/make_icon.swift
 //
-// Outputs:
-//   BundleResources/MenuIcon.pdf      16x16  Nepal flag silhouette (colored)
-//   BundleResources/PaletteIcon.pdf   32x32  "ने" character (template, monochrome)
+// Outputs (multi-resolution, 16–256 px):
+//   BundleResources/MenuIcon.icns             Nepal flag silhouette (colored)
+//   BundleResources/PaletteIconTemplate.icns  "ने" character (template, monochrome)
 //
-// MenuIcon is the small status-bar glyph; PaletteIcon shows in the Ctrl+Space
-// input-source switcher and elsewhere where a square text-style glyph reads
-// better than a flag silhouette.
+// MenuIcon is used by both the menu-bar tray and the Ctrl+Space input-source
+// switcher; PaletteIconTemplate fills the palette and alternate icon slots.
 
 import Foundation
 import AppKit
