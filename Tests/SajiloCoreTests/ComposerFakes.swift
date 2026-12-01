@@ -106,7 +106,11 @@ actor FakeEngine: CandidateEngine {
         if holding, !released.contains(romanInput) {
             await withCheckedContinuation { waiting[romanInput] = $0 }
         }
-        return Array((table[romanInput] ?? []).prefix(limit))
+        return candidatesNow(for: romanInput, limit: limit)
+    }
+
+    nonisolated func candidatesNow(for romanInput: String, limit: Int) -> [Candidate] {
+        Array((table[romanInput] ?? []).prefix(limit))
     }
 
     func release(_ input: String) {
@@ -178,6 +182,14 @@ struct Harness {
     }
 
     var buffer: String { composer.state.buffer }
-    var candidates: [String] { composer.state.candidates.map(\.output) }
-    var selectedIndex: Int { composer.state.selectedIndex }
+    /// Nil while the lookup is pending.
+    var candidates: [String]? {
+        guard case .composing(_, .ready(let c), _) = composer.state else { return nil }
+        return c.map(\.output)
+    }
+
+    var selectedIndex: Int? {
+        guard case .composing(_, _, let i) = composer.state else { return nil }
+        return i
+    }
 }

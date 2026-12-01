@@ -22,7 +22,11 @@ final class SuggestionEngineTests: XCTestCase {
     }
 
     func testLearnedSelectionPromotesCandidate() async {
-        let learner = FakeLearner()
+        var learner = FakeLearner()
+        let now = Date()
+        for _ in 0..<10 {
+            learner.injectBoost(input: "nam", output: "नमक", freq: 1, when: now)
+        }
         let engine = makeEngine(
             dictPairs: [
                 ("nam", "नाम", 200),
@@ -30,10 +34,6 @@ final class SuggestionEngineTests: XCTestCase {
             ],
             learner: learner
         )
-        let now = Date()
-        for _ in 0..<10 {
-            await learner.injectBoost(input: "nam", output: "नमक", freq: 1, when: now)
-        }
         let results = await engine.candidates(for: "nam")
         XCTAssertEqual(results.first?.output, "नमक")
     }
@@ -47,11 +47,11 @@ final class SuggestionEngineTests: XCTestCase {
         XCTAssertEqual(results.count, 5)
     }
 
-    func testRecordSelectionForwardsToLearner() async {
-        let learner = FakeLearner()
+    func testRecordSelectionForwardsToLearner() async throws {
+        let learner = try UserLearner(inMemory: true)
         let engine = makeEngine(dictPairs: [("nam", "नाम", 50)], learner: learner)
         await engine.recordSelection(input: "nam", output: "नाम", source: .system)
-        let recorded = await learner.recordedCount
+        let recorded = await learner.selectionCount()
         XCTAssertEqual(recorded, 1)
     }
 
@@ -61,10 +61,9 @@ final class SuggestionEngineTests: XCTestCase {
         // Dict knows nothing about "gaidakot", but the learner has a
         // boost for it from a prior commit. Engine should promote that
         // learned output into the candidate list.
-        let learner = FakeLearner()
+        var learner = FakeLearner()
+        learner.injectBoost(input: "gaidakot", output: "गैंडाकोट", freq: 3, when: Date())
         let engine = makeEngine(dictPairs: [], learner: learner)
-        let now = Date()
-        await learner.injectBoost(input: "gaidakot", output: "गैंडाकोट", freq: 3, when: now)
         let results = await engine.candidates(for: "gaidakot")
         XCTAssertEqual(results.first?.output, "गैंडाकोट")
         XCTAssertEqual(results.first?.source, .learned)
@@ -74,12 +73,12 @@ final class SuggestionEngineTests: XCTestCase {
         // Dict has one match; learner adds a different output for the
         // same input. Both should appear; the learned one ranks first
         // because the learner boost outweighs the dict's small base freq.
-        let learner = FakeLearner()
+        var learner = FakeLearner()
+        learner.injectBoost(input: "nam", output: "नमुना", freq: 100, when: Date())
         let engine = makeEngine(
             dictPairs: [("nam", "नाम", 10)],
             learner: learner
         )
-        await learner.injectBoost(input: "nam", output: "नमुना", freq: 100, when: Date())
         let results = await engine.candidates(for: "nam")
         let outputs = results.map(\.output)
         XCTAssertTrue(outputs.contains("नाम"),  "expected dict output नाम in \(outputs)")
@@ -91,12 +90,12 @@ final class SuggestionEngineTests: XCTestCase {
     func testLearnerReordersEvenWhenDictFillsWindow() async {
         // 20 dict matches fill the 9-slot window; a single recent pick of
         // a lower-ranked completion must still promote it to the top.
-        let learner = FakeLearner()
+        var learner = FakeLearner()
+        learner.injectBoost(input: "ma", output: "म15", freq: 1, when: Date())
         let pairs: [(String, String, Int)] = (0..<20).map { i in
             ("ma\(i)", "म\(i)", 100_000 - i)
         }
         let engine = makeEngine(dictPairs: pairs, learner: learner, ranker: Ranker())
-        await learner.injectBoost(input: "ma", output: "म15", freq: 1, when: Date())
         let results = await engine.candidates(for: "ma", limit: 9)
         XCTAssertEqual(results.first?.output, "म15")
     }
@@ -116,24 +115,24 @@ final class SuggestionEngineTests: XCTestCase {
     func testNormalizedOnlyLearnedPickDoesNotOutrankExactMatch() async {
         // Picking मा for `maa` stores a boost under the normalized key `ma`.
         // Typing `ma` must still show the exact match म first.
-        let learner = FakeLearner()
+        var learner = FakeLearner()
+        learner.injectBoost(input: "ma", output: "मा", freq: 1, when: Date(), matchesInput: false)
         let engine = makeEngine(
             dictPairs: [("ma", "म", 100_000), ("maa", "मा", 100_000)],
             learner: learner
         )
-        await learner.injectBoost(input: "ma", output: "मा", freq: 1, when: Date(), matchesInput: false)
         let results = await engine.candidates(for: "ma")
         XCTAssertEqual(results.first?.output, "म")
     }
 
     func testStaleLearnedPickDropsOutOfExactTier() async {
-        let learner = FakeLearner()
+        var learner = FakeLearner()
+        let aYearAgo = Date().addingTimeInterval(-365 * 86_400)
+        learner.injectBoost(input: "nep", output: "नेपालमा", freq: 1, when: aYearAgo)
         let engine = makeEngine(
             dictPairs: [("nepal", "नेपाल", 100_000), ("nepalma", "नेपालमा", 6_740)],
             learner: learner
         )
-        let aYearAgo = Date().addingTimeInterval(-365 * 86_400)
-        await learner.injectBoost(input: "nep", output: "नेपालमा", freq: 1, when: aYearAgo)
         let results = await engine.candidates(for: "nep")
         XCTAssertEqual(results.first?.output, "नेपाल")
     }
@@ -154,6 +153,37 @@ final class SuggestionEngineTests: XCTestCase {
         let results = await engine.candidates(for: "dilip", limit: 9)
         XCTAssertEqual(results.count, 9)
         XCTAssertEqual(results.last?.output, "दिलिप")
+    }
+
+    // MARK: - Synchronous path
+
+    func testSynchronousAndAsynchronousPathsAgree() async throws {
+        let learner = try UserLearner(inMemory: true)
+        let engine = makeEngine(
+            dictPairs: [
+                ("nam", "नाम", 50),
+                ("namaste", "नमस्ते", 100),
+                ("namuna", "नमुना", 30),
+                ("ma", "म", 100_000),
+                ("maa", "मा", 100_000),
+                ("dar", "दर", 500),
+            ],
+            learner: learner,
+            fallback: RuleDictionarySource()
+        )
+        await engine.recordSelection(input: "nam", output: "नमुना", source: .system)
+        await engine.recordSelection(input: "gai*DaakoT", output: "गैंडाकोट", source: .rule)
+        await engine.recordSelection(input: "maa", output: "मा", source: .system)
+
+        let inputs = ["nam", "namaste", "n", "ma", "Dar", "gaidakot", "dilip", "xq", ""]
+        for input in inputs {
+            let async = await engine.candidates(for: input, limit: 9)
+            let sync = engine.candidatesNow(for: input, limit: 9)
+            XCTAssertEqual(sync, async, input)
+        }
+        let learned = engine.candidatesNow(for: "nam", limit: 9).map(\.output)
+        XCTAssertEqual(learned.first, "नमुना")
+        XCTAssertTrue(engine.candidatesNow(for: "gaidakot", limit: 9).map(\.output).contains("गैंडाकोट"))
     }
 
     private func makeEngine(
@@ -183,14 +213,14 @@ private struct StaticDictionary: DictionarySource {
 
 private struct NoopLearner: LearnerSource {
     func boostScores(for input: String) async -> [String: BoostScore] { [:] }
+    func boostScoresNow(for input: String) -> [String: BoostScore] { [:] }
     func record(input: String, output: String, source: Candidate.Source) async {}
 }
 
-private actor FakeLearner: LearnerSource {
+private struct FakeLearner: LearnerSource {
     private var boosts: [String: [String: BoostScore]] = [:]
-    private(set) var recordedCount = 0
 
-    func injectBoost(input: String, output: String, freq: Int, when: Date, matchesInput: Bool = true) {
+    mutating func injectBoost(input: String, output: String, freq: Int, when: Date, matchesInput: Bool = true) {
         var perInput = boosts[input] ?? [:]
         let prev = perInput[output]
         let newFreq = (prev?.userFrequency ?? 0) + freq
@@ -199,10 +229,12 @@ private actor FakeLearner: LearnerSource {
     }
 
     func boostScores(for input: String) async -> [String: BoostScore] {
+        boostScoresNow(for: input)
+    }
+
+    func boostScoresNow(for input: String) -> [String: BoostScore] {
         boosts[input] ?? [:]
     }
 
-    func record(input: String, output: String, source: Candidate.Source) async {
-        recordedCount += 1
-    }
+    func record(input: String, output: String, source: Candidate.Source) async {}
 }

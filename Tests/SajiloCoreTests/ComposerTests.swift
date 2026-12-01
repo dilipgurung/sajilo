@@ -272,15 +272,82 @@ final class ComposerTests: XCTestCase {
         await engine.releaseAll()
     }
 
-    // MARK: - Current behaviour that differs from the spec
+    // MARK: - Commit while the lookup is pending
 
-    func testCommitWhileLookupPendingCommitsRaw() async {
+    /// Types `keys` and presses `final` before the asynchronous lookup
+    /// returns, then lets it return.
+    private func commitBeforeLookup(
+        _ keys: String,
+        then final: String,
+        _ modifierFlags: NSEvent.ModifierFlags = []
+    ) async -> Harness {
+        let h = Harness(FakeEngine(Harness.words, holding: true))
+        h.sendEach(keys)
+        h.send(final, modifierFlags)
+        await h.engine.releaseAll()
+        await h.composer.pendingLookup?.value
+        return h
+    }
+
+    func testSpaceBeforeLookupReturnsCommitsTheCandidate() async {
+        let h = await commitBeforeLookup("namaste", then: Key.space)
+        XCTAssertEqual(h.field.text, "नमस्ते ")
+        XCTAssertEqual(h.composer.state, .idle)
+        XCTAssertFalse(h.panel.isVisible)
+    }
+
+    func testReturnBeforeLookupReturnsCommitsTheCandidate() async {
+        let h = await commitBeforeLookup("namaste", then: Key.return)
+        XCTAssertEqual(h.field.text, "नमस्ते")
+    }
+
+    func testTabBeforeLookupReturnsCommitsTheCandidate() async {
+        let h = await commitBeforeLookup("namaste", then: Key.tab)
+        XCTAssertEqual(h.field.text, "नमस्ते")
+    }
+
+    func testDigitBeforeLookupReturnsCommitsThatCandidate() async {
+        let one = await commitBeforeLookup("namaste", then: "1")
+        XCTAssertEqual(one.field.text, "नमस्ते")
+        let two = await commitBeforeLookup("namaste", then: "2")
+        XCTAssertEqual(two.field.text, "नमस्कार")
+    }
+
+    func testPunctuationBeforeLookupReturnsCommitsTheCandidate() async {
+        let h = await commitBeforeLookup("namaste", then: ",")
+        XCTAssertEqual(h.field.text, "नमस्ते,")
+    }
+
+    func testCapsLockLetterBeforeLookupReturnsCommitsTheCandidate() async {
+        let h = await commitBeforeLookup("namaste", then: "U", .capsLock)
+        XCTAssertEqual(h.field.text, "नमस्तेU")
+    }
+
+    func testCommitBeforeLookupReturnsCommitsTheCandidate() async {
         let h = Harness(FakeEngine(Harness.words, holding: true))
         h.sendEach("namaste")
-        h.send(Key.space)
-        XCTAssertEqual(h.field.text, "namaste ")
+        h.composer.commit(in: h.field)
         await h.engine.releaseAll()
+        await h.composer.pendingLookup?.value
+        XCTAssertEqual(h.field.text, "नमस्ते")
+        XCTAssertEqual(h.composer.state, .idle)
     }
+
+    func testSpaceBeforeLookupWithNoCandidatesCommitsRaw() async {
+        let h = await commitBeforeLookup("xyz", then: Key.space)
+        XCTAssertEqual(h.field.text, "xyz ")
+    }
+
+    func testOutOfRangeDigitBeforeLookupReturnsShowsTheCandidates() async {
+        let h = await commitBeforeLookup("dilip", then: "3")
+        XCTAssertEqual(h.field.text, "")
+        XCTAssertEqual(h.buffer, "dilip")
+        XCTAssertEqual(h.candidates, ["दिलिप", "दिलीप"])
+        XCTAssertEqual(h.panel.shown, ["दिलिप", "दिलीप"])
+        XCTAssertTrue(h.panel.isVisible)
+    }
+
+    // MARK: - Current behaviour that differs from the spec
 
     func testBufferHasNoLengthLimit() async {
         let h = Harness()

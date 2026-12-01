@@ -106,5 +106,6 @@ private struct TrieDictionary: DictionarySource {
 
 private struct NoopLearner: LearnerSource {
     func boostScores(for input: String) async -> [String: BoostScore] { [:] }
+    func boostScoresNow(for input: String) -> [String: BoostScore] { [:] }
     func record(input: String, output: String, source: Candidate.Source) async {}
 }

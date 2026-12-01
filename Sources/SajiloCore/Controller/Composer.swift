@@ -25,6 +25,8 @@ extension CandidateWindow: CandidatePanel {}
 
 public protocol CandidateEngine: Sendable {
     func candidates(for romanInput: String, limit: Int) async -> [Candidate]
+    /// Must return what `candidates(for:limit:)` would.
+    func candidatesNow(for romanInput: String, limit: Int) -> [Candidate]
     func recordSelection(input: String, output: String, source: Candidate.Source) async
 }
 
@@ -38,6 +40,7 @@ public final class Composer {
     private let engine: () -> (any CandidateEngine)?
     /// The in-flight candidate lookup, exposed so tests can await it.
     private(set) var pendingLookup: Task<Void, Never>?
+    private static let windowSize = 9
 
     public init(panel: CandidatePanel, engine: @escaping () -> (any CandidateEngine)?) {
         self.panel = panel
@@ -72,6 +75,7 @@ public final class Composer {
 
     /// Commits the highlighted candidate (or the raw buffer) and goes idle.
     public func commit(in field: HostTextField) {
+        finishLookup(in: field)
         commitSelectedAndReset(in: field)
     }
 
@@ -81,6 +85,12 @@ public final class Composer {
     }
 
     private func process(_ action: KeyAction, in field: HostTextField) -> Bool {
+        switch action {
+        case .commitSelected, .commitSelectedAndEat, .commitFirst, .selectIndex, .commitSelectedThenInsert:
+            finishLookup(in: field)
+        default:
+            break
+        }
         switch action {
         case .appendChar(let ch):
             var buffer = CompositionBuffer()
@@ -114,13 +124,15 @@ public final class Composer {
             commitCandidate(at: 0, in: field)
             return true
         case .selectIndex(let i):
-            if i < state.candidates.count { commitCandidate(at: i, in: field) }
+            if case .composing(_, .ready(let candidates), _) = state, i < candidates.count {
+                commitCandidate(at: i, in: field)
+            }
             return true
         case .moveSelection(let delta):
-            guard case .composing(let buffer, let candidates, let selected) = state,
+            guard case .composing(let buffer, .ready(let candidates), let selected) = state,
                   !candidates.isEmpty else { return true }
             let index = max(0, min(candidates.count - 1, selected + delta))
-            state = .composing(buffer: buffer, candidates: candidates, selectedIndex: index)
+            state = .composing(buffer: buffer, candidates: .ready(candidates), selectedIndex: index)
             panel.updateSelection(index)
             return true
         case .moveCaret(let delta):
@@ -148,13 +160,13 @@ public final class Composer {
     }
 
     private func update(_ buffer: CompositionBuffer, in field: HostTextField) {
-        state = .composing(buffer: buffer, candidates: [], selectedIndex: 0)
+        state = .composing(buffer: buffer, candidates: .pending, selectedIndex: 0)
         field.setMarkedText(buffer.text, caretOffset: buffer.caretUTF16Offset)
         scheduleLookup(buffer.text, in: field)
     }
 
     private func commitCandidate(at index: Int, in field: HostTextField) {
-        guard case .composing(let buffer, let candidates, _) = state else { return }
+        guard case .composing(let buffer, .ready(let candidates), _) = state else { return }
         guard index >= 0, index < candidates.count else {
             commitRawAndReset(in: field)
             return
@@ -169,7 +181,7 @@ public final class Composer {
     }
 
     private func commitSelectedAndReset(in field: HostTextField) {
-        guard case .composing(let buffer, let candidates, let selected) = state else { return }
+        guard case .composing(let buffer, .ready(let candidates), let selected) = state else { return }
         if selected < candidates.count {
             commitCandidate(at: selected, in: field)
         } else {
@@ -193,15 +205,27 @@ public final class Composer {
         guard let engine = engine() else { return }
         pendingLookup?.cancel()
         pendingLookup = Task { [weak self] in
-            let results = await engine.candidates(for: text, limit: 9)
+            let results = await engine.candidates(for: text, limit: Self.windowSize)
             guard let self, !Task.isCancelled,
-                  case .composing(let current, _, _) = self.state, current.text == text else { return }
-            self.state = .composing(buffer: current, candidates: results, selectedIndex: 0)
-            if results.isEmpty {
-                self.panel.hide()
-            } else {
-                self.panel.show(candidates: results, selectedIndex: 0, near: field.caretRect())
-            }
+                  case .composing(let current, .pending, _) = self.state, current.text == text else { return }
+            self.show(results, for: current, in: field)
+        }
+    }
+
+    /// A commit can't wait for the async lookup, and must commit what it
+    /// would have had the lookup already returned.
+    private func finishLookup(in field: HostTextField) {
+        guard case .composing(let buffer, .pending, _) = state else { return }
+        pendingLookup?.cancel()
+        show(engine()?.candidatesNow(for: buffer.text, limit: Self.windowSize) ?? [], for: buffer, in: field)
+    }
+
+    private func show(_ results: [Candidate], for buffer: CompositionBuffer, in field: HostTextField) {
+        state = .composing(buffer: buffer, candidates: .ready(results), selectedIndex: 0)
+        if results.isEmpty {
+            panel.hide()
+        } else {
+            panel.show(candidates: results, selectedIndex: 0, near: field.caretRect())
         }
     }
 }

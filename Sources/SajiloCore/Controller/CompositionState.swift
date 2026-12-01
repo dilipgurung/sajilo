@@ -41,7 +41,7 @@ public struct CompositionBuffer: Sendable, Equatable {
 
 public enum CompositionState: Sendable, Equatable {
     case idle
-    case composing(buffer: CompositionBuffer, candidates: [Candidate], selectedIndex: Int)
+    case composing(buffer: CompositionBuffer, candidates: CandidateLookup, selectedIndex: Int)
 
     public var hasBuffer: Bool {
         if case .composing(let b, _, _) = self { return !b.isEmpty }
@@ -52,14 +52,11 @@ public enum CompositionState: Sendable, Equatable {
         if case .composing(let b, _, _) = self { return b.text }
         return ""
     }
+}
 
-    public var candidates: [Candidate] {
-        if case .composing(_, let c, _) = self { return c }
-        return []
-    }
-
-    public var selectedIndex: Int {
-        if case .composing(_, _, let i) = self { return i }
-        return 0
-    }
+/// The candidates for the buffer as it stands. `pending` means the lookup
+/// hasn't returned, which is not the same as there being no candidates.
+public enum CandidateLookup: Sendable, Equatable {
+    case pending
+    case ready([Candidate])
 }
