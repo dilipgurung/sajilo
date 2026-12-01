@@ -22,16 +22,14 @@ public final class IMEServices {
             let dictMgr = try DictionaryManager(systemDictURL: systemDict, userDictURL: userDict)
             // Earlier versions kept a serialized trie cache here; drop it.
             try? FileManager.default.removeItem(at: Paths.legacyCacheDirectory)
-            let learner = try UserLearner(databaseURL: Paths.userLearnerDatabase)
+            let (learner, _) = try LearnerStore.open(at: Paths.userLearnerDatabase)
             let engine = SuggestionEngine(
                 dictionary: dictMgr,
                 learner: learner,
                 fallback: RuleDictionarySource()
             )
             let watcher = UserDictionaryWatcher(url: userDict) { [weak dictMgr] in
-                do { try dictMgr?.reloadUserDictionary() } catch {
-                    Log.dict.error("reloadUserDictionary failed: \(error.localizedDescription, privacy: .public)")
-                }
+                dictMgr?.reloadUserDictionary()
             }
             watcher.start()
 
