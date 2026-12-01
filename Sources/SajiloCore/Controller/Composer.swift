@@ -215,9 +215,9 @@ enum IdleKeys {
             return endsDevanagariWord(textBeforeCaret(2)) ? "।" : nil
         // Combining marks attach to the akshara directly, never across a space.
         case "\\":
-            return startsWithDevanagari(textBeforeCaret(1)) ? "्" : nil
+            return startsWithDevanagariLetter(textBeforeCaret(1)) ? "्" : nil
         case "*":
-            return startsWithDevanagari(textBeforeCaret(1)) ? "ं" : nil
+            return startsWithDevanagariLetter(textBeforeCaret(1)) ? "ं" : nil
         default:
             guard characters.count == 1,
                   let digit = characters.first?.wholeNumberValue, (0...9).contains(digit) else { return nil }
@@ -226,27 +226,27 @@ enum IdleKeys {
     }
 
     /// True when `.` typed after `text` should become a danda: the last
-    /// character is Devanagari, or whitespace right after Devanagari. A
-    /// danda doesn't count, so `..` gives `।.`.
+    /// character is a Devanagari letter, or a single space right after one.
     static func endsDevanagariWord(_ text: String?) -> Bool {
         guard let text else { return false }
         let chars = Array(text)
         guard let last = chars.last else { return false }
-        if isDevanagariNonDanda(last) { return true }
-        return last.isWhitespace && chars.count >= 2 && isDevanagariNonDanda(chars[chars.count - 2])
+        if isDevanagariLetter(last) { return true }
+        return last == " " && chars.count >= 2 && isDevanagariLetter(chars[chars.count - 2])
     }
 
     static func devanagariDigit(_ d: Int) -> String {
         ["०", "१", "२", "३", "४", "५", "६", "७", "८", "९"][d]
     }
 
-    private static func isDevanagariNonDanda(_ c: Character) -> Bool {
+    /// The Devanagari block minus the danda, double danda and digits, which
+    /// end or sit outside a word: `..` gives `।.`, and `3.14` gives `३.१४`.
+    private static func isDevanagariLetter(_ c: Character) -> Bool {
         guard let v = c.unicodeScalars.first?.value else { return false }
-        return (0x0900...0x097F).contains(v) && v != 0x0964
+        return (0x0900...0x097F).contains(v) && !(0x0964...0x096F).contains(v)
     }
 
-    private static func startsWithDevanagari(_ text: String?) -> Bool {
-        guard let v = text?.unicodeScalars.first?.value else { return false }
-        return (0x0900...0x097F).contains(v)
+    private static func startsWithDevanagariLetter(_ text: String?) -> Bool {
+        text?.first.map(isDevanagariLetter) ?? false
     }
 }
