@@ -42,5 +42,7 @@ public protocol DictionarySource: Sendable {
 
 public protocol LearnerSource: Sendable {
     func boostScores(for input: String) async -> [String: BoostScore]
+    /// Blocking variant for a commit that can't wait for the async lookup.
+    func boostScoresNow(for input: String) -> [String: BoostScore]
     func record(input: String, output: String, source: Candidate.Source) async
 }

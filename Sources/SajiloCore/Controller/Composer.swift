@@ -25,6 +25,8 @@ extension CandidateWindow: CandidatePanel {}
 
 public protocol CandidateEngine: Sendable {
     func candidates(for romanInput: String, limit: Int) async -> [Candidate]
+    /// Must return what `candidates(for:limit:)` would.
+    func candidatesNow(for romanInput: String, limit: Int) -> [Candidate]
     func recordSelection(input: String, output: String, source: Candidate.Source) async
 }
 
@@ -38,6 +40,7 @@ public final class Composer {
     private let engine: () -> (any CandidateEngine)?
     /// The in-flight candidate lookup, exposed so tests can await it.
     private(set) var pendingLookup: Task<Void, Never>?
+    private static let windowSize = 9
 
     public init(panel: CandidatePanel, engine: @escaping () -> (any CandidateEngine)?) {
         self.panel = panel
@@ -53,6 +56,7 @@ public final class Composer {
         // Caps Lock (English mode) skips the idle rules: digits, `.`, `\`
         // and `*` go through untouched.
         if !state.hasBuffer, !KeyEventRouter.isEnglishMode(modifierFlags),
+           !KeyEventRouter.isShortcut(modifierFlags),
            let replacement = IdleKeys.replacement(
                for: characters ?? "",
                textBeforeCaret: field.textBeforeCaret(utf16Length:)
@@ -71,6 +75,7 @@ public final class Composer {
 
     /// Commits the highlighted candidate (or the raw buffer) and goes idle.
     public func commit(in field: HostTextField) {
+        finishLookup(in: field)
         commitSelectedAndReset(in: field)
     }
 
@@ -81,11 +86,16 @@ public final class Composer {
 
     private func process(_ action: KeyAction, in field: HostTextField) -> Bool {
         switch action {
+        case .commitSelected, .commitSelectedAndEat, .commitFirst, .selectIndex, .commitSelectedThenInsert:
+            finishLookup(in: field)
+        default:
+            break
+        }
+        switch action {
         case .appendChar(let ch):
             var buffer = CompositionBuffer()
             if case .composing(let b, _, _) = state { buffer = b }
-            buffer.insert(ch)
-            update(buffer, in: field)
+            if buffer.insert(ch) { update(buffer, in: field) }
             return true
         case .backspace:
             guard case .composing(var buffer, _, _) = state else { return true }
@@ -109,14 +119,19 @@ public final class Composer {
         case .cancel:
             cancel(in: field)
             return true
+        case .commitFirst:
+            commitCandidate(at: 0, in: field)
+            return true
         case .selectIndex(let i):
-            commitCandidate(at: i, in: field)
+            if case .composing(_, .ready(let candidates), _) = state, i < candidates.count {
+                commitCandidate(at: i, in: field)
+            }
             return true
         case .moveSelection(let delta):
-            guard case .composing(let buffer, let candidates, let selected) = state,
+            guard case .composing(let buffer, .ready(let candidates), let selected) = state,
                   !candidates.isEmpty else { return true }
             let index = max(0, min(candidates.count - 1, selected + delta))
-            state = .composing(buffer: buffer, candidates: candidates, selectedIndex: index)
+            state = .composing(buffer: buffer, candidates: .ready(candidates), selectedIndex: index)
             panel.updateSelection(index)
             return true
         case .moveCaret(let delta):
@@ -144,13 +159,13 @@ public final class Composer {
     }
 
     private func update(_ buffer: CompositionBuffer, in field: HostTextField) {
-        state = .composing(buffer: buffer, candidates: [], selectedIndex: 0)
+        state = .composing(buffer: buffer, candidates: .pending, selectedIndex: 0)
         field.setMarkedText(buffer.text, caretOffset: buffer.caretUTF16Offset)
         scheduleLookup(buffer.text, in: field)
     }
 
     private func commitCandidate(at index: Int, in field: HostTextField) {
-        guard case .composing(let buffer, let candidates, _) = state else { return }
+        guard case .composing(let buffer, .ready(let candidates), _) = state else { return }
         guard index >= 0, index < candidates.count else {
             commitRawAndReset(in: field)
             return
@@ -165,7 +180,7 @@ public final class Composer {
     }
 
     private func commitSelectedAndReset(in field: HostTextField) {
-        guard case .composing(let buffer, let candidates, let selected) = state else { return }
+        guard case .composing(let buffer, .ready(let candidates), let selected) = state else { return }
         if selected < candidates.count {
             commitCandidate(at: selected, in: field)
         } else {
@@ -189,15 +204,27 @@ public final class Composer {
         guard let engine = engine() else { return }
         pendingLookup?.cancel()
         pendingLookup = Task { [weak self] in
-            let results = await engine.candidates(for: text, limit: 9)
+            let results = await engine.candidates(for: text, limit: Self.windowSize)
             guard let self, !Task.isCancelled,
-                  case .composing(let current, _, _) = self.state, current.text == text else { return }
-            self.state = .composing(buffer: current, candidates: results, selectedIndex: 0)
-            if results.isEmpty {
-                self.panel.hide()
-            } else {
-                self.panel.show(candidates: results, selectedIndex: 0, near: field.caretRect())
-            }
+                  case .composing(let current, .pending, _) = self.state, current.text == text else { return }
+            self.show(results, for: current, in: field)
+        }
+    }
+
+    /// A commit can't wait for the async lookup, and must commit what it
+    /// would have had the lookup already returned.
+    private func finishLookup(in field: HostTextField) {
+        guard case .composing(let buffer, .pending, _) = state else { return }
+        pendingLookup?.cancel()
+        show(engine()?.candidatesNow(for: buffer.text, limit: Self.windowSize) ?? [], for: buffer, in: field)
+    }
+
+    private func show(_ results: [Candidate], for buffer: CompositionBuffer, in field: HostTextField) {
+        state = .composing(buffer: buffer, candidates: .ready(results), selectedIndex: 0)
+        if results.isEmpty {
+            panel.hide()
+        } else {
+            panel.show(candidates: results, selectedIndex: 0, near: field.caretRect())
         }
     }
 }
@@ -215,9 +242,9 @@ enum IdleKeys {
             return endsDevanagariWord(textBeforeCaret(2)) ? "।" : nil
         // Combining marks attach to the akshara directly, never across a space.
         case "\\":
-            return startsWithDevanagari(textBeforeCaret(1)) ? "्" : nil
+            return startsWithDevanagariLetter(textBeforeCaret(1)) ? "्" : nil
         case "*":
-            return startsWithDevanagari(textBeforeCaret(1)) ? "ं" : nil
+            return startsWithDevanagariLetter(textBeforeCaret(1)) ? "ं" : nil
         default:
             guard characters.count == 1,
                   let digit = characters.first?.wholeNumberValue, (0...9).contains(digit) else { return nil }
@@ -226,27 +253,27 @@ enum IdleKeys {
     }
 
     /// True when `.` typed after `text` should become a danda: the last
-    /// character is Devanagari, or whitespace right after Devanagari. A
-    /// danda doesn't count, so `..` gives `।.`.
+    /// character is a Devanagari letter, or a single space right after one.
     static func endsDevanagariWord(_ text: String?) -> Bool {
         guard let text else { return false }
         let chars = Array(text)
         guard let last = chars.last else { return false }
-        if isDevanagariNonDanda(last) { return true }
-        return last.isWhitespace && chars.count >= 2 && isDevanagariNonDanda(chars[chars.count - 2])
+        if isDevanagariLetter(last) { return true }
+        return last == " " && chars.count >= 2 && isDevanagariLetter(chars[chars.count - 2])
     }
 
     static func devanagariDigit(_ d: Int) -> String {
         ["०", "१", "२", "३", "४", "५", "६", "७", "८", "९"][d]
     }
 
-    private static func isDevanagariNonDanda(_ c: Character) -> Bool {
+    /// The Devanagari block minus the danda, double danda and digits, which
+    /// end or sit outside a word: `..` gives `।.`, and `3.14` gives `३.१४`.
+    private static func isDevanagariLetter(_ c: Character) -> Bool {
         guard let v = c.unicodeScalars.first?.value else { return false }
-        return (0x0900...0x097F).contains(v) && v != 0x0964
+        return (0x0900...0x097F).contains(v) && !(0x0964...0x096F).contains(v)
     }
 
-    private static func startsWithDevanagari(_ text: String?) -> Bool {
-        guard let v = text?.unicodeScalars.first?.value else { return false }
-        return (0x0900...0x097F).contains(v)
+    private static func startsWithDevanagariLetter(_ text: String?) -> Bool {
+        text?.first.map(isDevanagariLetter) ?? false
     }
 }

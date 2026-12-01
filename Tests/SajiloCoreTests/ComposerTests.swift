@@ -124,12 +124,36 @@ final class ComposerTests: XCTestCase {
         XCTAssertEqual(h.composer.state, .idle)
     }
 
-    func testDigitBeyondCandidatesCommitsRawAndDropsDigit() async {
+    func testDigitBeyondCandidatesIsSwallowedAndChangesNothing() async {
         let h = Harness()
         await h.type("dilip")
+        await h.press(Key.down)
         let handled = await h.press("3")
         XCTAssertTrue(handled)
-        XCTAssertEqual(h.field.text, "dilip")
+        XCTAssertEqual(h.field.text, "")
+        XCTAssertEqual(h.field.marked, "dilip")
+        XCTAssertEqual(h.buffer, "dilip")
+        XCTAssertEqual(h.candidates, ["दिलिप", "दिलीप"])
+        XCTAssertEqual(h.selectedIndex, 1)
+        XCTAssertEqual(h.panel.selectedIndex, 1)
+        XCTAssertTrue(h.panel.isVisible)
+    }
+
+    func testDigitWithNoCandidatesIsSwallowed() async {
+        let h = Harness()
+        await h.type("xyz")
+        let handled = await h.press("1")
+        XCTAssertTrue(handled)
+        XCTAssertEqual(h.field.text, "")
+        XCTAssertEqual(h.buffer, "xyz")
+    }
+
+    func testTabWithNoCandidatesCommitsRaw() async {
+        let h = Harness()
+        await h.type("xyz")
+        let handled = await h.press(Key.tab)
+        XCTAssertTrue(handled)
+        XCTAssertEqual(h.field.text, "xyz")
         XCTAssertEqual(h.composer.state, .idle)
     }
 
@@ -248,29 +272,155 @@ final class ComposerTests: XCTestCase {
         await engine.releaseAll()
     }
 
-    // MARK: - Current behaviour that differs from the spec
+    // MARK: - Commit while the lookup is pending
 
-    func testCommitWhileLookupPendingCommitsRaw() async {
+    /// Types `keys` and presses `final` before the asynchronous lookup
+    /// returns, then lets it return.
+    private func commitBeforeLookup(
+        _ keys: String,
+        then final: String,
+        _ modifierFlags: NSEvent.ModifierFlags = []
+    ) async -> Harness {
+        let h = Harness(FakeEngine(Harness.words, holding: true))
+        h.sendEach(keys)
+        h.send(final, modifierFlags)
+        await h.engine.releaseAll()
+        await h.composer.pendingLookup?.value
+        return h
+    }
+
+    func testSpaceBeforeLookupReturnsCommitsTheCandidate() async {
+        let h = await commitBeforeLookup("namaste", then: Key.space)
+        XCTAssertEqual(h.field.text, "नमस्ते ")
+        XCTAssertEqual(h.composer.state, .idle)
+        XCTAssertFalse(h.panel.isVisible)
+    }
+
+    func testReturnBeforeLookupReturnsCommitsTheCandidate() async {
+        let h = await commitBeforeLookup("namaste", then: Key.return)
+        XCTAssertEqual(h.field.text, "नमस्ते")
+    }
+
+    func testTabBeforeLookupReturnsCommitsTheCandidate() async {
+        let h = await commitBeforeLookup("namaste", then: Key.tab)
+        XCTAssertEqual(h.field.text, "नमस्ते")
+    }
+
+    func testDigitBeforeLookupReturnsCommitsThatCandidate() async {
+        let one = await commitBeforeLookup("namaste", then: "1")
+        XCTAssertEqual(one.field.text, "नमस्ते")
+        let two = await commitBeforeLookup("namaste", then: "2")
+        XCTAssertEqual(two.field.text, "नमस्कार")
+    }
+
+    func testPunctuationBeforeLookupReturnsCommitsTheCandidate() async {
+        let h = await commitBeforeLookup("namaste", then: ",")
+        XCTAssertEqual(h.field.text, "नमस्ते,")
+    }
+
+    func testCapsLockLetterBeforeLookupReturnsCommitsTheCandidate() async {
+        let h = await commitBeforeLookup("namaste", then: "U", .capsLock)
+        XCTAssertEqual(h.field.text, "नमस्तेU")
+    }
+
+    func testCommitBeforeLookupReturnsCommitsTheCandidate() async {
         let h = Harness(FakeEngine(Harness.words, holding: true))
         h.sendEach("namaste")
-        h.send(Key.space)
-        XCTAssertEqual(h.field.text, "namaste ")
+        h.composer.commit(in: h.field)
         await h.engine.releaseAll()
+        await h.composer.pendingLookup?.value
+        XCTAssertEqual(h.field.text, "नमस्ते")
+        XCTAssertEqual(h.composer.state, .idle)
     }
 
-    func testBufferHasNoLengthLimit() async {
+    func testSpaceBeforeLookupWithNoCandidatesCommitsRaw() async {
+        let h = await commitBeforeLookup("xyz", then: Key.space)
+        XCTAssertEqual(h.field.text, "xyz ")
+    }
+
+    func testOutOfRangeDigitBeforeLookupReturnsShowsTheCandidates() async {
+        let h = await commitBeforeLookup("dilip", then: "3")
+        XCTAssertEqual(h.field.text, "")
+        XCTAssertEqual(h.buffer, "dilip")
+        XCTAssertEqual(h.candidates, ["दिलिप", "दिलीप"])
+        XCTAssertEqual(h.panel.shown, ["दिलिप", "दिलीप"])
+        XCTAssertTrue(h.panel.isVisible)
+    }
+
+    // MARK: - Current behaviour that differs from the spec
+
+    func testBufferStopsAcceptingLettersAt64() async {
         let h = Harness()
-        h.sendEach(String(repeating: "a", count: 70))
-        XCTAssertEqual(h.buffer.count, 70)
+        let full = String(repeating: "a", count: 64)
+        await h.type(full)
+        let lookup = h.composer.pendingLookup
+        let handled = h.send("b")
+        XCTAssertTrue(handled)
+        h.send("\\")
+        await h.press(Key.left)
+        h.send("c")
+        XCTAssertEqual(h.buffer, full)
+        XCTAssertEqual(h.field.marked, full)
+        XCTAssertEqual(h.field.markedCaret, 63)
+        XCTAssertEqual(h.field.text, "")
+        XCTAssertTrue(h.composer.pendingLookup == lookup, "no new lookup")
     }
 
-    func testUnclassifiedKeyPassesThroughWithMarkedTextLive() async {
+    // MARK: - Keys the router doesn't classify
+
+    func testUnclassifiedKeyCommitsHighlightedThenPassesThrough() async {
+        let keys = [
+            "\u{F728}", // Forward Delete
+            "\u{F729}", // Home
+            "\u{F72B}", // End
+            "\u{F72C}", // Page Up
+            "\u{F72D}", // Page Down
+            "\u{F704}", // F1
+        ]
+        for key in keys {
+            let h = Harness()
+            await h.type("ram")
+            await h.press(Key.down)
+            let handled = await h.press(key)
+            XCTAssertFalse(handled, "U+\(String(key.unicodeScalars.first!.value, radix: 16))")
+            XCTAssertEqual(h.field.text, "रम")
+            XCTAssertEqual(h.field.marked, "")
+            XCTAssertEqual(h.composer.state, .idle)
+            XCTAssertFalse(h.panel.isVisible)
+        }
+    }
+
+    func testOptionLetterCommitsThenReachesTheApp() async {
         let h = Harness()
         await h.type("ram")
-        let forwardDelete = await h.press("\u{F728}")
-        let optionA = await h.press("å", .option)
-        XCTAssertFalse(forwardDelete)
-        XCTAssertFalse(optionA)
+        let handled = await h.press("å", .option)
+        XCTAssertFalse(handled)
+        XCTAssertEqual(h.field.text, "रामå")
+        XCTAssertEqual(h.composer.state, .idle)
+    }
+
+    func testDeadKeyCommitsThenReachesTheApp() async {
+        let h = Harness()
+        await h.type("ram")
+        let handled = await h.press("", .option)
+        XCTAssertFalse(handled)
+        XCTAssertEqual(h.field.text, "राम")
+        XCTAssertEqual(h.composer.state, .idle)
+    }
+
+    func testUnclassifiedKeyWithNoCandidatesCommitsRaw() async {
+        let h = Harness()
+        await h.type("xyz")
+        await h.press("\u{F728}")
+        XCTAssertEqual(h.field.text, "xyz")
+        XCTAssertEqual(h.composer.state, .idle)
+    }
+
+    func testCommandFunctionKeyStillPassesThroughWhileComposing() async {
+        let h = Harness()
+        await h.type("ram")
+        let handled = await h.press("\u{F72B}", .command)
+        XCTAssertFalse(handled)
         XCTAssertEqual(h.buffer, "ram")
         XCTAssertEqual(h.field.marked, "ram")
     }

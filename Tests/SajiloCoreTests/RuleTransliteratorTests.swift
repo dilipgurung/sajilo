@@ -393,4 +393,17 @@ final class RuleTransliteratorTests: XCTestCase {
         XCTAssertTrue(all("riShi").contains("ऋशि"))
         XCTAssertEqual(first("shaanti"), "शान्ति")
     }
+
+    func testInputLongerThan256ReturnsNothing() {
+        let t = RuleTransliterator()
+        XCTAssertEqual(t.transliterate(String(repeating: "k", count: 257)), [])
+        XCTAssertEqual(t.transliterate(String(repeating: "k", count: 300)), [])
+        XCTAssertEqual(t.transliterate(String(repeating: "k", count: 10_000)), [])
+    }
+
+    func testInputOf256StillTransliterates() {
+        let t = RuleTransliterator()
+        let out = t.transliterate(String(repeating: "ka", count: 128), maxAlternatives: 1)
+        XCTAssertEqual(out, [String(repeating: "क", count: 128)])
+    }
 }

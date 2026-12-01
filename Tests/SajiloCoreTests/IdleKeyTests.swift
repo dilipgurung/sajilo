@@ -158,6 +158,39 @@ final class IdleKeyTests: XCTestCase {
         XCTAssertEqual(h.field.text, "नमस्ते०")
     }
 
+    func testDecimalPointAfterIdleDigitStaysLiteral() async {
+        let h = Harness()
+        await h.type("3.14")
+        XCTAssertEqual(h.field.text, "३.१४")
+    }
+
+    func testPeriodAfterNewlineStaysLiteral() async {
+        let h = Harness()
+        h.field.text = "नमस्ते\n"
+        await h.press(".")
+        XCTAssertEqual(h.field.text, "नमस्ते\n.")
+    }
+
+    func testPeriodAfterTabFollowingDevanagariStaysLiteral() async {
+        let h = Harness()
+        h.field.text = "नमस्ते\t"
+        await h.press(".")
+        XCTAssertEqual(h.field.text, "नमस्ते\t.")
+    }
+
+    func testPeriodAfterSpacedDandaOrDigitStaysLiteral() async {
+        let h = Harness()
+        h.field.text = "नमस्ते। "
+        await h.press(".")
+        XCTAssertEqual(h.field.text, "नमस्ते। .")
+        h.field.text = "५ "
+        await h.press(".")
+        XCTAssertEqual(h.field.text, "५ .")
+        h.field.text = "नमस्ते॥"
+        await h.press(".")
+        XCTAssertEqual(h.field.text, "नमस्ते॥.")
+    }
+
     // MARK: - Idle `\` and `*`
 
     func testIdleBackslashAddsHalantAfterDevanagari() async {
@@ -188,31 +221,36 @@ final class IdleKeyTests: XCTestCase {
         XCTAssertEqual(h.field.text, "*")
     }
 
-    // MARK: - Current behaviour that differs from the spec
-
-    func testDecimalPointAfterIdleDigitBecomesDanda() async {
-        let h = Harness()
-        await h.type("3.14")
-        XCTAssertEqual(h.field.text, "३।१४")
-    }
-
-    func testAsteriskAfterIdleDigitBecomesAnusvara() async {
+    func testIdleMarksStayLiteralAfterDigitOrDanda() async {
         let h = Harness()
         await h.type("5*3")
-        XCTAssertEqual(h.field.text, "५ं३")
+        XCTAssertEqual(h.field.text, "५*३")
+        h.field.text = "नमस्ते।"
+        await h.press("\\")
+        XCTAssertEqual(h.field.text, "नमस्ते।\\")
+        h.field.text = "नमस्ते॥"
+        await h.press("*")
+        XCTAssertEqual(h.field.text, "नमस्ते॥*")
     }
 
-    func testPeriodAfterNewlineFollowingDevanagariBecomesDanda() async {
+    // MARK: - Command and Control chords
+
+    func testCommandAndControlChordsPassThroughUntouchedWhenIdle() async {
         let h = Harness()
-        h.field.text = "नमस्ते\n"
-        await h.press(".")
-        XCTAssertEqual(h.field.text, "नमस्ते\n।")
+        for key in ["1", "0", ".", "\\", "*"] {
+            for modifier: NSEvent.ModifierFlags in [.command, .control] {
+                h.field.text = "नमस्ते"
+                let handled = await h.press(key, modifier)
+                XCTAssertFalse(handled, "\(key) with \(modifier)")
+                XCTAssertEqual(h.field.text, "नमस्ते", "\(key) with \(modifier)")
+            }
+        }
     }
 
-    func testCommandDigitIsConvertedAndSwallowedWhenIdle() async {
+    func testCommandChordPassesThroughWithCapsLockToo() async {
         let h = Harness()
-        let handled = await h.press("1", .command)
-        XCTAssertTrue(handled)
-        XCTAssertEqual(h.field.text, "१")
+        let handled = await h.press("1", [.command, .capsLock])
+        XCTAssertFalse(handled)
+        XCTAssertEqual(h.field.text, "")
     }
 }

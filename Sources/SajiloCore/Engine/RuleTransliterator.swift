@@ -47,7 +47,8 @@ public struct RuleTransliterator: Sendable {
     /// (`K`, `M`, ...) silently fall back to their lowercase reading.
     public func transliterate(_ roman: String, maxAlternatives: Int = 4) -> [String] {
         let chars = Array(roman)
-        guard !chars.isEmpty else { return [] }
+        // `parse` recurses once per character.
+        guard !chars.isEmpty, chars.count <= 256 else { return [] }
         var raw: [String] = []
         // Hard internal cap on enumeration to prevent worst-case
         // combinatorial blowup on contrived inputs (e.g. "kakakaka").

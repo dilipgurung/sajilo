@@ -20,13 +20,22 @@ public actor SuggestionEngine {
 
     public func candidates(for romanInput: String, limit: Int = 9) async -> [Candidate] {
         guard !romanInput.isEmpty else { return [] }
+        return rank(romanInput, boosts: await learner.boostScores(for: romanInput), limit: limit)
+    }
+
+    /// The same list as `candidates(for:limit:)`, computed on the caller's
+    /// thread, for a commit that arrives before the async lookup returns.
+    public nonisolated func candidatesNow(for romanInput: String, limit: Int = 9) -> [Candidate] {
+        guard !romanInput.isEmpty else { return [] }
+        return rank(romanInput, boosts: learner.boostScoresNow(for: romanInput), limit: limit)
+    }
+
+    /// Both paths always pass the learner's boosts: even when the
+    /// dictionary fills the window, a previous pick must be able to reorder it.
+    private nonisolated func rank(_ romanInput: String, boosts: [String: BoostScore], limit: Int) -> [Candidate] {
         // Dictionary keys are lowercase; capitals only carry meaning for
         // the rule layer (retroflex), which gets the input as typed.
         let raw = dictionary.candidates(for: romanInput.lowercased())
-
-        // Always consult the learner: even when the dictionary fills the
-        // window, a previous pick must be able to reorder it.
-        let boosts = await learner.boostScores(for: romanInput)
 
         // Promote learned outputs that aren't already in the dict to
         // first-class candidates so an entry like

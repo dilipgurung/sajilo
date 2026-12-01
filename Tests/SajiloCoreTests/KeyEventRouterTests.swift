@@ -43,8 +43,8 @@ final class KeyEventRouterTests: XCTestCase {
         XCTAssertEqual(classify("\u{7F}", composing: true), .backspace)
     }
 
-    func testTabSelectsFirstCandidate() {
-        XCTAssertEqual(classify("\t", composing: true), .selectIndex(0))
+    func testTabCommitsFirstCandidate() {
+        XCTAssertEqual(classify("\t", composing: true), .commitFirst)
     }
 
     func testDigitsSelectCandidatesWhenComposing() {
@@ -53,8 +53,8 @@ final class KeyEventRouterTests: XCTestCase {
         XCTAssertEqual(classify("9", composing: true), .selectIndex(8))
     }
 
-    func testZeroDoesNotSelectCandidate() {
-        XCTAssertNotEqual(classify("0", composing: true), .selectIndex(-1))
+    func testZeroCommitsThenInsertsInsteadOfSelecting() {
+        XCTAssertEqual(classify("0", composing: true), .commitSelectedThenInsert("0"))
     }
 
     func testArrowsMoveSelection() {
@@ -106,6 +106,32 @@ final class KeyEventRouterTests: XCTestCase {
             hasComposition: true
         )
         XCTAssertEqual(action, .passThrough)
+    }
+
+    func testUnclassifiedKeyCommitsWhenComposing() {
+        XCTAssertEqual(classify("\u{F728}", composing: true), .commitSelected)
+        XCTAssertEqual(classify("\u{F704}", composing: true), .commitSelected)
+        XCTAssertEqual(classify("", composing: true), .commitSelected)
+        XCTAssertEqual(
+            KeyEventRouter.classify(characters: "å", modifierFlags: .option, hasComposition: true),
+            .commitSelected
+        )
+    }
+
+    func testUnclassifiedKeyPassesThroughWhenIdle() {
+        XCTAssertEqual(classify("\u{F728}", composing: false), .passThrough)
+        XCTAssertEqual(classify("", composing: false), .passThrough)
+        XCTAssertEqual(
+            KeyEventRouter.classify(characters: "å", modifierFlags: .option, hasComposition: false),
+            .passThrough
+        )
+    }
+
+    func testShortcutWithEmptyCharactersPassesThroughWhenComposing() {
+        XCTAssertEqual(
+            KeyEventRouter.classify(characters: "", modifierFlags: .command, hasComposition: true),
+            .passThrough
+        )
     }
 
     func testShiftedLetterStillAppends() {

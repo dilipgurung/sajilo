@@ -19,10 +19,18 @@ public struct CompositionBuffer: Sendable, Equatable {
         String(text.prefix(caret)).utf16.count
     }
 
-    public mutating func insert(_ ch: Character) {
+    /// No real word comes close; the cap keeps a stuck key from feeding the
+    /// rule transliterator an input deep enough to overflow its stack.
+    public static let maxLength = 64
+
+    /// Returns false, changing nothing, when the buffer is full.
+    @discardableResult
+    public mutating func insert(_ ch: Character) -> Bool {
+        guard text.count < Self.maxLength else { return false }
         let idx = text.index(text.startIndex, offsetBy: caret)
         text.insert(ch, at: idx)
         caret += 1
+        return true
     }
 
     /// Deletes the character before the caret. No-op at the start.
@@ -41,7 +49,7 @@ public struct CompositionBuffer: Sendable, Equatable {
 
 public enum CompositionState: Sendable, Equatable {
     case idle
-    case composing(buffer: CompositionBuffer, candidates: [Candidate], selectedIndex: Int)
+    case composing(buffer: CompositionBuffer, candidates: CandidateLookup, selectedIndex: Int)
 
     public var hasBuffer: Bool {
         if case .composing(let b, _, _) = self { return !b.isEmpty }
@@ -52,14 +60,11 @@ public enum CompositionState: Sendable, Equatable {
         if case .composing(let b, _, _) = self { return b.text }
         return ""
     }
+}
 
-    public var candidates: [Candidate] {
-        if case .composing(_, let c, _) = self { return c }
-        return []
-    }
-
-    public var selectedIndex: Int {
-        if case .composing(_, _, let i) = self { return i }
-        return 0
-    }
+/// The candidates for the buffer as it stands. `pending` means the lookup
+/// hasn't returned, which is not the same as there being no candidates.
+public enum CandidateLookup: Sendable, Equatable {
+    case pending
+    case ready([Candidate])
 }

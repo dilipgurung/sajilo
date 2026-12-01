@@ -4,11 +4,12 @@ import AppKit
 public enum KeyAction: Sendable, Equatable {
     case appendChar(Character)
     case backspace
-    case commitSelected            // commit, let the originating key char through (Space)
+    case commitSelected            // commit, let the originating key through (Space, unclassified keys)
     case commitSelectedAndEat      // commit, swallow the originating key char (Return)
     case commitRaw                 // commit the Roman buffer as typed (Shift+Return)
     case cancel
-    case selectIndex(Int)
+    case commitFirst               // Tab; commits the raw buffer when there are no candidates
+    case selectIndex(Int)          // digits 1–9; ignored when out of range
     case moveSelection(Int)
     case moveCaret(Int)            // Left/Right within the Roman buffer
     case commitSelectedThenInsert(String)
@@ -24,18 +25,22 @@ public enum KeyEventRouter {
         modifierFlags.contains(.capsLock)
     }
 
+    /// Command and Control chords are shortcuts for the app, never text.
+    public static func isShortcut(_ modifierFlags: NSEvent.ModifierFlags) -> Bool {
+        !modifierFlags.intersection([.command, .control]).isEmpty
+    }
+
     public static func classify(
         characters: String?,
         modifierFlags: NSEvent.ModifierFlags,
         hasComposition: Bool
     ) -> KeyAction {
-        guard let chars = characters, let first = chars.first else { return .passThrough }
-
         let mods = modifierFlags.intersection(.deviceIndependentFlagsMask)
-        let nonShiftMods = mods.subtracting([.shift, .capsLock])
-        if nonShiftMods.contains(.command) || nonShiftMods.contains(.control) {
-            return .passThrough
-        }
+        if isShortcut(mods) { return .passThrough }
+        // Any other key the app handles (Forward Delete, Home, Option+letter,
+        // a dead key) must not reach it while marked text is still live.
+        let unclassified: KeyAction = hasComposition ? .commitSelected : .passThrough
+        guard let first = characters?.first else { return unclassified }
 
         switch first {
         case "\u{8}", "\u{7F}":
@@ -55,7 +60,7 @@ public enum KeyEventRouter {
         case "\u{1B}":
             return hasComposition ? .cancel : .passThrough
         case "\t":
-            return hasComposition ? .selectIndex(0) : .passThrough
+            return hasComposition ? .commitFirst : .passThrough
         case "\u{F700}":
             return hasComposition ? .moveSelection(-1) : .passThrough
         case "\u{F701}":
@@ -85,8 +90,8 @@ public enum KeyEventRouter {
             // `\` and `*` are special transliteration tokens (halant,
             // anusvara, chandrabindu) — pass them into the buffer so
             // the rule transliterator can fold them into the candidate
-            // output. In idle they remain passThrough; the InputController
-            // handles direct-insert there.
+            // output. In idle they remain passThrough; Composer's idle
+            // rules insert the mark directly there.
             if first == "\\" || first == "*" {
                 return .appendChar(first)
             }
@@ -95,7 +100,7 @@ public enum KeyEventRouter {
             }
         }
 
-        return .passThrough
+        return unclassified
     }
 
     public static func classify(event: NSEvent, hasComposition: Bool) -> KeyAction {

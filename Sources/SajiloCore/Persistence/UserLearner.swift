@@ -50,51 +50,71 @@ public actor UserLearner: LearnerSource {
     public func boostScores(for input: String) async -> [String: BoostScore] {
         let normalized = Self.normalizeForLearner(input)
         guard !normalized.isEmpty else { return [:] }
-        let literal = input.lowercased()
         do {
             return try await dbQueue.read { db in
-                // LIMIT 50 — the candidate window only ever shows ~9
-                // results; pulling more than that for the merge step is
-                // wasted work even at high learner-DB sizes.
-                let rows = try Row.fetchAll(
-                    db,
-                    sql: """
-                    SELECT input, output, frequency, last_used
-                    FROM selections
-                    WHERE normalized_input = ?
-                    LIMIT 50
-                    """,
-                    arguments: [normalized]
-                )
-                var out: [String: BoostScore] = [:]
-                for row in rows {
-                    let output: String = row["output"]
-                    let freq: Int = row["frequency"]
-                    let lastUsed: Double = row["last_used"]
-                    let matches = (row["input"] as String).lowercased() == literal
-                    // Same output may appear from multiple literal keys
-                    // that all normalize to the same value — sum the
-                    // frequencies, keep the most-recent last_used.
-                    if let prev = out[output] {
-                        out[output] = BoostScore(
-                            userFrequency: prev.userFrequency + freq,
-                            lastUsed: max(prev.lastUsed, Date(timeIntervalSince1970: lastUsed)),
-                            matchesInput: prev.matchesInput || matches
-                        )
-                    } else {
-                        out[output] = BoostScore(
-                            userFrequency: freq,
-                            lastUsed: Date(timeIntervalSince1970: lastUsed),
-                            matchesInput: matches
-                        )
-                    }
-                }
-                return out
+                try Self.fetchBoosts(db, normalized: normalized, literal: input.lowercased())
             }
         } catch {
             Log.learner.error("boostScores failed: \(error.localizedDescription, privacy: .public)")
             return [:]
         }
+    }
+
+    public nonisolated func boostScoresNow(for input: String) -> [String: BoostScore] {
+        let normalized = Self.normalizeForLearner(input)
+        guard !normalized.isEmpty else { return [:] }
+        do {
+            return try dbQueue.read { db in
+                try Self.fetchBoosts(db, normalized: normalized, literal: input.lowercased())
+            }
+        } catch {
+            Log.learner.error("boostScoresNow failed: \(error.localizedDescription, privacy: .public)")
+            return [:]
+        }
+    }
+
+    private static func fetchBoosts(
+        _ db: Database,
+        normalized: String,
+        literal: String
+    ) throws -> [String: BoostScore] {
+        // LIMIT 50 — the candidate window only ever shows ~9
+        // results; pulling more than that for the merge step is
+        // wasted work even at high learner-DB sizes.
+        let rows = try Row.fetchAll(
+            db,
+            sql: """
+            SELECT input, output, frequency, last_used
+            FROM selections
+            WHERE normalized_input = ?
+            LIMIT 50
+            """,
+            arguments: [normalized]
+        )
+        var out: [String: BoostScore] = [:]
+        for row in rows {
+            let output: String = row["output"]
+            let freq: Int = row["frequency"]
+            let lastUsed: Double = row["last_used"]
+            let matches = (row["input"] as String).lowercased() == literal
+            // Same output may appear from multiple literal keys
+            // that all normalize to the same value — sum the
+            // frequencies, keep the most-recent last_used.
+            if let prev = out[output] {
+                out[output] = BoostScore(
+                    userFrequency: prev.userFrequency + freq,
+                    lastUsed: max(prev.lastUsed, Date(timeIntervalSince1970: lastUsed)),
+                    matchesInput: prev.matchesInput || matches
+                )
+            } else {
+                out[output] = BoostScore(
+                    userFrequency: freq,
+                    lastUsed: Date(timeIntervalSince1970: lastUsed),
+                    matchesInput: matches
+                )
+            }
+        }
+        return out
     }
 
     public func selectionCount() async -> Int {
