@@ -48,7 +48,7 @@ final class SuggestionEngineTests: XCTestCase {
     }
 
     func testRecordSelectionForwardsToLearner() async throws {
-        let learner = try UserLearner(inMemory: true)
+        let learner = try UserLearner.inMemory()
         let engine = makeEngine(dictPairs: [("nam", "नाम", 50)], learner: learner)
         await engine.recordSelection(input: "nam", output: "नाम", source: .system)
         let boosts = await learner.boostScores(for: "nam")
@@ -158,7 +158,7 @@ final class SuggestionEngineTests: XCTestCase {
     // MARK: - Synchronous path
 
     func testSynchronousAndAsynchronousPathsAgree() async throws {
-        let learner = try UserLearner(inMemory: true)
+        let learner = try UserLearner.inMemory()
         let engine = makeEngine(
             dictPairs: [
                 ("nam", "नाम", 50),

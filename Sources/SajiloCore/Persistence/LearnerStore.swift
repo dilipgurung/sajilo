@@ -31,7 +31,7 @@ public enum LearnerStore {
             Log.learner.error("Learner DB open failed: \(error.localizedDescription, privacy: .public)")
         }
         Log.learner.error("Learning is in memory for this session only")
-        return (try UserLearner(inMemory: true), .inMemory)
+        return (try UserLearner.inMemory(), .inMemory)
     }
 
     /// Sidecar journals move too: a hot journal left beside the fresh

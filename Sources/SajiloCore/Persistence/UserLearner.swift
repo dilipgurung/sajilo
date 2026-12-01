@@ -7,15 +7,18 @@ public actor UserLearner: LearnerSource {
     public init(databaseURL: URL) throws {
         var config = Configuration()
         config.label = "Sajilo.UserLearner"
-        self.dbQueue = try DatabaseQueue(path: databaseURL.path, configuration: config)
-        try Self.migrator.migrate(dbQueue)
+        try self.init(dbQueue: DatabaseQueue(path: databaseURL.path, configuration: config))
     }
 
-    public init(inMemory: Bool) throws {
-        precondition(inMemory)
+    /// A learner that forgets everything when it is released.
+    public static func inMemory() throws -> UserLearner {
         var config = Configuration()
         config.label = "Sajilo.UserLearner.memory"
-        self.dbQueue = try DatabaseQueue(configuration: config)
+        return try UserLearner(dbQueue: DatabaseQueue(configuration: config))
+    }
+
+    private init(dbQueue: DatabaseQueue) throws {
+        self.dbQueue = dbQueue
         try Self.migrator.migrate(dbQueue)
     }
 
