@@ -24,6 +24,15 @@ When the frequency column is omitted the default is **200,000**, above any
 system entry, so user entries outrank system suggestions. Open it from the
 IME menu: **Open User Dictionary…**.
 
+The file may be UTF-8 with or without a BOM, or UTF-16 with a BOM, with LF,
+CRLF or CR line endings. Rows containing a control character are skipped. A
+file that cannot be read or decoded loads as an empty user dictionary and the
+error is logged; it never stops Sajilo from starting.
+
+The watcher picks the file up again after it is deleted, replaced or renamed,
+however long it was missing. While the file is missing it watches the parent
+directory; if that is missing too, it checks every 2 seconds.
+
 Ways to add a word the IME doesn't know:
 
 | Scope           | Where                               | Reload                         | Use when                                                                   |
@@ -38,6 +47,11 @@ SQLite at `~/Library/Application Support/Sajilo/learner.sqlite`. Schema:
 `(input, normalized_input, output, frequency, last_used, source)` per unique
 pair; each commit increments `frequency` and refreshes `last_used`. To reset
 learning, delete the file.
+
+A `learner.sqlite` that SQLite reports as not a database or as corrupt is
+renamed to `learner.corrupt-<unix timestamp>.sqlite` and a fresh one is
+created. Any other failure to open it leaves the file alone, and learning is
+kept in memory for that session only.
 
 ## Corpus pipeline
 
