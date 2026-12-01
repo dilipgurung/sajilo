@@ -169,3 +169,6 @@ Normalization:
 Type `gai*DaakoT` once and commit गैंडाकोट; next time typing `gaidakot`
 surfaces it (ranked alongside dictionary completions rather than in the exact tier, since the literal input differs). The literal `input` column still records exactly what
 was typed.
+
+Which commits are recorded is listed under
+[Learned selections](dictionaries.md#learned-selections).

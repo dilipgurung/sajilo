@@ -45,8 +45,17 @@ Ways to add a word the IME doesn't know:
 
 SQLite at `~/Library/Application Support/Sajilo/learner.sqlite`. Schema:
 `(input, normalized_input, output, frequency, last_used, source)` per unique
-pair; each commit increments `frequency` and refreshes `last_used`. To reset
-learning, delete the file.
+pair; each recorded commit increments `frequency` and refreshes `last_used`.
+
+A selection is recorded only when the user commits with Space, Return, Tab, a
+digit or punctuation. Nothing is recorded when the app ends composition
+(switching apps, clicking elsewhere), while "Pause Learning" is on
+(UserDefaults key `learningPaused`), or while macOS secure input is enabled.
+`Controller/LearningPolicy.swift` is the single place that decides.
+
+The input menu has "Pause Learning" and "Clear Learned Words ▸ Clear Now".
+Clearing deletes every selection and vacuums the file. To reset learning, use
+that menu item; deleting the file is the fallback.
 
 A `learner.sqlite` that SQLite reports as not a database or as corrupt is
 renamed to `learner.corrupt-<unix timestamp>.sqlite` and a fresh one is

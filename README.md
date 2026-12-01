@@ -139,6 +139,23 @@ roman<TAB>देवनागरी[<TAB>frequency]
 
 Save the file and it reloads immediately — no restart needed.
 
+## Privacy
+
+Sajilo learns from the words you pick. It stores the Roman letters you typed
+and the word you chose in
+`~/Library/Application Support/Sajilo/learner.sqlite`, on your Mac. Sajilo
+makes no network connections.
+
+It records nothing while macOS secure input is on, as it is in password
+fields, or when a word is finished because you switched apps.
+
+A Terminal prompt such as `sudo` is not a password field unless Terminal's
+Secure Keyboard Entry is on, so switch to ABC before typing a password there.
+
+**Pause Learning** in the सजिलो input menu stops learning; words already
+learned still rank suggestions. **Clear Learned Words ▸ Clear Now** erases
+everything learned.
+
 ## Uninstall
 
 1. Drag `~/Library/Input Methods/Sajilo.app` to the Trash. From a source

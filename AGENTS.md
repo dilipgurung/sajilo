@@ -22,15 +22,15 @@ the input source by that ID.
 
 ## Read before you change
 
-| Before changing                                                                                                          | Read                   |
-| ------------------------------------------------------------------------------------------------------------------------ | ---------------------- |
-| `Sources/SajiloCore/Controller/`, `Sources/SajiloCore/Engine/`                                                           | `docs/behaviour.md`    |
-| `Sources/SajiloCore/Engine/Ranker.swift`, `Engine/SuggestionEngine.swift`, `Persistence/DictionaryManager.swift`         | `docs/ranking.md`      |
-| `BundleResources/system_dict.tsv`, the user dictionary or learner (`Sources/SajiloCore/Persistence/`), `scripts/corpus/` | `docs/dictionaries.md` |
-| `scripts/make_icon.swift`, the `.icns` files or icon keys in `BundleResources/`                                          | `docs/icons.md`        |
-| `scripts/bundle.sh`, `scripts/make_pkg.sh`, `scripts/install.sh`, `scripts/uninstall.sh`, `scripts/pkg_resources/`       | `docs/packaging.md`    |
-| `site/`, `README.md` headings or intro, `scripts/build_site.py`                                                          | `docs/website.md`      |
-| `.github/workflows/`, `scripts/next_version.sh`, `scripts/should_release.sh`                                             | `docs/releases.md`     |
+| Before changing                                                                                                                                             | Read                   |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| `Sources/SajiloCore/Controller/`, `Sources/SajiloCore/Engine/`                                                                                              | `docs/behaviour.md`    |
+| `Sources/SajiloCore/Engine/Ranker.swift`, `Engine/SuggestionEngine.swift`, `Persistence/DictionaryManager.swift`                                            | `docs/ranking.md`      |
+| `BundleResources/system_dict.tsv`, the user dictionary or learner (`Sources/SajiloCore/Persistence/`, `Controller/LearningPolicy.swift`), `scripts/corpus/` | `docs/dictionaries.md` |
+| `scripts/make_icon.swift`, the `.icns` files or icon keys in `BundleResources/`                                                                             | `docs/icons.md`        |
+| `scripts/bundle.sh`, `scripts/make_pkg.sh`, `scripts/install.sh`, `scripts/uninstall.sh`, `scripts/pkg_resources/`                                          | `docs/packaging.md`    |
+| `site/`, `README.md` headings or intro, `scripts/build_site.py`                                                                                             | `docs/website.md`      |
+| `.github/workflows/`, `scripts/next_version.sh`, `scripts/should_release.sh`                                                                                | `docs/releases.md`     |
 
 ## Requirements
 
@@ -167,4 +167,4 @@ primary diagnostic channel.
   `IMKTextInput.attributes(forCharacterIndex:lineHeightRectangle:)`, which a
   few client apps (Electron, some Java) implement poorly. The panel may
   appear at the wrong position, and auto-danda doesn't work there.
-- No Preferences window yet (toggle learning, view paths, reset learner).
+- No Preferences window yet (view paths).
