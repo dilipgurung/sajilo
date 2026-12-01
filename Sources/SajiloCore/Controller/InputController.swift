@@ -11,7 +11,8 @@ public final class InputController: IMKInputController {
     public override init!(server: IMKServer!, delegate: Any!, client inputClient: Any!) {
         composer = MainActor.assumeIsolated {
             IMEServices.shared.bootstrap()
-            return Composer(panel: CandidateWindow(), engine: { IMEServices.shared.engine })
+            return Composer(panel: CandidateWindow(), engine: { IMEServices.shared.engine },
+                            learning: LearningPolicy())
         }
         super.init(server: server, delegate: delegate, client: inputClient)
         Log.controller.debug("InputController init")
@@ -63,14 +64,51 @@ public final class InputController: IMKInputController {
             keyEquivalent: ""
         )
         openUserDict.target = self
+
+        let pause = NSMenuItem(
+            title: "Pause Learning",
+            action: #selector(togglePauseLearning(_:)),
+            keyEquivalent: ""
+        )
+        pause.target = self
+        pause.state = LearningSettings().isPaused ? .on : .off
+
+        // Choosing the submenu item is the confirmation: an alert from a
+        // background-only process can open behind the frontmost window.
+        let clearNow = NSMenuItem(title: "Clear Now", action: #selector(clearLearnedWords(_:)), keyEquivalent: "")
+        clearNow.target = self
+        let clearMenu = NSMenu(title: "Clear Learned Words")
+        clearMenu.addItem(clearNow)
+        let clear = NSMenuItem(title: "Clear Learned Words", action: nil, keyEquivalent: "")
+        clear.submenu = clearMenu
+
         menu.addItem(about)
         menu.addItem(.separator())
         menu.addItem(openUserDict)
+        menu.addItem(.separator())
+        menu.addItem(pause)
+        menu.addItem(clear)
         return menu
     }
 
     public override func recognizedEvents(_ sender: Any!) -> Int {
         Int(NSEvent.EventTypeMask.keyDown.rawValue)
+    }
+
+    @objc private func togglePauseLearning(_ sender: Any?) {
+        let settings = LearningSettings()
+        settings.isPaused.toggle()
+    }
+
+    @objc private func clearLearnedWords(_ sender: Any?) {
+        MainActor.assumeIsolated {
+            guard let learner = IMEServices.shared.learner else { return }
+            Task {
+                do { try await learner.clear() } catch {
+                    Log.learner.error("clear failed: \(error.localizedDescription, privacy: .public)")
+                }
+            }
+        }
     }
 
     @objc private func openUserDictionary(_ sender: Any?) {

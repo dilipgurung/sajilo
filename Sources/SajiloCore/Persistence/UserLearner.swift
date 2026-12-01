@@ -117,6 +117,15 @@ public actor UserLearner: LearnerSource {
         return out
     }
 
+    /// Deletes every learned selection, then rewrites the file so the
+    /// deleted text doesn't linger in its free pages.
+    public func clear() async throws {
+        try await dbQueue.writeWithoutTransaction { db in
+            try db.execute(sql: "DELETE FROM selections")
+            try db.execute(sql: "VACUUM")
+        }
+    }
+
     public func selectionCount() async -> Int {
         (try? await dbQueue.read { db in
             try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM selections") ?? 0
