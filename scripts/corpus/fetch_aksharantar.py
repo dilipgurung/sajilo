@@ -41,7 +41,12 @@ def is_clean_roman(s: str) -> bool:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--work-dir", type=Path, default=Path("work/corpus"))
-    args, _unknown = ap.parse_known_args()
+    ap.add_argument(
+        "--revision",
+        help="Dataset branch, tag or commit (default: the default branch). "
+             "Pass a printed commit to reproduce an earlier run.",
+    )
+    args = ap.parse_args()
 
     args.work_dir.mkdir(parents=True, exist_ok=True)
     out_path = args.work_dir / "aksharantar_nep.tsv"
@@ -50,11 +55,18 @@ def main() -> int:
     print("     (first run downloads ~500MB to ~/.cache/huggingface/)")
 
     # Lazy import so --help works without huggingface_hub installed.
-    from huggingface_hub import hf_hub_download, list_repo_files  # type: ignore
+    from huggingface_hub import HfApi, hf_hub_download, list_repo_files  # type: ignore
+
+    # Resolve once and use the commit below, so a push to the dataset
+    # mid-run can't make the printed commit differ from the files read.
+    commit = HfApi().dataset_info(HF_DATASET, revision=args.revision).sha
+    print(f"[hf] dataset commit {commit}")
 
     # Discover Nepali data files. The repo no longer publishes per-language
     # BuilderConfigs (only 'default'); per-language splits are filename-based.
-    all_files = list_repo_files(HF_DATASET, repo_type="dataset")
+    all_files = list_repo_files(
+        HF_DATASET, repo_type="dataset", revision=commit
+    )
     nep_files = sorted(
         f for f in all_files
         if any(tok in f.lower() for tok in NEPALI_NAME_TOKENS)
@@ -77,7 +89,9 @@ def main() -> int:
     # which trips load_dataset's schema-merging step.
     local_paths = []
     for f in nep_files:
-        local = hf_hub_download(HF_DATASET, filename=f, repo_type="dataset")
+        local = hf_hub_download(
+            HF_DATASET, filename=f, repo_type="dataset", revision=commit
+        )
         local_paths.append(Path(local))
         print(f"[hf]   downloaded {f} -> {local}")
 
