@@ -24,6 +24,11 @@ public enum KeyEventRouter {
         modifierFlags.contains(.capsLock)
     }
 
+    /// Command and Control chords are shortcuts for the app, never text.
+    public static func isShortcut(_ modifierFlags: NSEvent.ModifierFlags) -> Bool {
+        !modifierFlags.intersection([.command, .control]).isEmpty
+    }
+
     public static func classify(
         characters: String?,
         modifierFlags: NSEvent.ModifierFlags,
@@ -32,10 +37,7 @@ public enum KeyEventRouter {
         guard let chars = characters, let first = chars.first else { return .passThrough }
 
         let mods = modifierFlags.intersection(.deviceIndependentFlagsMask)
-        let nonShiftMods = mods.subtracting([.shift, .capsLock])
-        if nonShiftMods.contains(.command) || nonShiftMods.contains(.control) {
-            return .passThrough
-        }
+        if isShortcut(mods) { return .passThrough }
 
         switch first {
         case "\u{8}", "\u{7F}":

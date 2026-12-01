@@ -233,12 +233,24 @@ final class IdleKeyTests: XCTestCase {
         XCTAssertEqual(h.field.text, "नमस्ते॥*")
     }
 
-    // MARK: - Current behaviour that differs from the spec
+    // MARK: - Command and Control chords
 
-    func testCommandDigitIsConvertedAndSwallowedWhenIdle() async {
+    func testCommandAndControlChordsPassThroughUntouchedWhenIdle() async {
         let h = Harness()
-        let handled = await h.press("1", .command)
-        XCTAssertTrue(handled)
-        XCTAssertEqual(h.field.text, "१")
+        for key in ["1", "0", ".", "\\", "*"] {
+            for modifier: NSEvent.ModifierFlags in [.command, .control] {
+                h.field.text = "नमस्ते"
+                let handled = await h.press(key, modifier)
+                XCTAssertFalse(handled, "\(key) with \(modifier)")
+                XCTAssertEqual(h.field.text, "नमस्ते", "\(key) with \(modifier)")
+            }
+        }
+    }
+
+    func testCommandChordPassesThroughWithCapsLockToo() async {
+        let h = Harness()
+        let handled = await h.press("1", [.command, .capsLock])
+        XCTAssertFalse(handled)
+        XCTAssertEqual(h.field.text, "")
     }
 }

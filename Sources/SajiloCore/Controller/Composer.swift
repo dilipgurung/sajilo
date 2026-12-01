@@ -53,6 +53,7 @@ public final class Composer {
         // Caps Lock (English mode) skips the idle rules: digits, `.`, `\`
         // and `*` go through untouched.
         if !state.hasBuffer, !KeyEventRouter.isEnglishMode(modifierFlags),
+           !KeyEventRouter.isShortcut(modifierFlags),
            let replacement = IdleKeys.replacement(
                for: characters ?? "",
                textBeforeCaret: field.textBeforeCaret(utf16Length:)
