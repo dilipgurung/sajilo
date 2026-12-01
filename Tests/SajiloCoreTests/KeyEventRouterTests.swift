@@ -53,8 +53,8 @@ final class KeyEventRouterTests: XCTestCase {
         XCTAssertEqual(classify("9", composing: true), .selectIndex(8))
     }
 
-    func testZeroDoesNotSelectCandidate() {
-        XCTAssertNotEqual(classify("0", composing: true), .selectIndex(-1))
+    func testZeroCommitsThenInsertsInsteadOfSelecting() {
+        XCTAssertEqual(classify("0", composing: true), .commitSelectedThenInsert("0"))
     }
 
     func testArrowsMoveSelection() {
