@@ -92,6 +92,19 @@ final class UserLearnerTests: XCTestCase {
         XCTAssertEqual(boosts["मा"]?.matchesInput, true)
     }
 
+    func testBoostsKeepTheMostRecentRowsWhenOverTheLimit() async throws {
+        let learner = try UserLearner.inMemory()
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        for i in 0..<60 {
+            await learner.record(
+                input: "nam", output: "नाम\(i)", source: .rule,
+                at: start.addingTimeInterval(Double(i))
+            )
+        }
+        let boosts = await learner.boostScores(for: "nam")
+        XCTAssertEqual(Set(boosts.keys), Set((10..<60).map { "नाम\($0)" }))
+    }
+
     // MARK: - Clearing
 
     func testClearRemovesEverySelectionAndLearningResumes() async throws {

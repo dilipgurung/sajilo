@@ -23,7 +23,12 @@ public actor UserLearner: LearnerSource {
     }
 
     public func record(input: String, output: String, source: Candidate.Source) async {
-        let now = Date().timeIntervalSince1970
+        await record(input: input, output: output, source: source, at: Date())
+    }
+
+    /// Lets tests control `last_used`.
+    func record(input: String, output: String, source: Candidate.Source, at date: Date) async {
+        let now = date.timeIntervalSince1970
         let normalized = Self.normalizeForLearner(input)
         do {
             try await dbQueue.write { db in
@@ -90,6 +95,7 @@ public actor UserLearner: LearnerSource {
             SELECT input, output, frequency, last_used
             FROM selections
             WHERE normalized_input = ?
+            ORDER BY last_used DESC
             LIMIT 50
             """,
             arguments: [normalized]
