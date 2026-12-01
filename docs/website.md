@@ -23,6 +23,11 @@ the site's inputs build it without deploying; merges to `main` deploy.
   a lot).
 - Design tokens live in `site/tokens.css`; `site/style.css` must use them
   rather than raw colours or font names.
+- The favicon is the wordmark's pennant in `--color-accent`. `site/favicon.svg`
+  is the source. After editing it, regenerate the PNGs:
+  `magick -background none -density 384 site/favicon.svg -resize 32x32 site/favicon-32.png`
+  and
+  `magick -background '#faf3f3' -density 1200 site/favicon.svg -resize 140x140 -gravity center -extent 180x180 site/apple-touch-icon.png`.
 
 Preview locally:
 
