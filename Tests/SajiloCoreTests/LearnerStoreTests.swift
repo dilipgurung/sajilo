@@ -22,8 +22,8 @@ final class LearnerStoreTests: XCTestCase {
 
         let (learner, outcome) = try LearnerStore.open(at: dbURL, now: now)
         XCTAssertEqual(outcome, .opened)
-        let count = await learner.selectionCount()
-        XCTAssertEqual(count, 1)
+        let boosts = await learner.boostScores(for: "ghar")
+        XCTAssertEqual(boosts.mapValues(\.userFrequency), ["घर": 1])
     }
 
     func testQuarantinesNonDatabaseFileAndStartsFresh() async throws {
@@ -37,8 +37,11 @@ final class LearnerStoreTests: XCTestCase {
 
         await learner.record(input: "ghar", output: "घर", source: .system)
         let reopened = try UserLearner(databaseURL: dbURL)
-        let count = await reopened.selectionCount()
-        XCTAssertEqual(count, 1, "the fresh database lives on disk at the original path")
+        let boosts = await reopened.boostScores(for: "ghar")
+        XCTAssertEqual(
+            boosts.mapValues(\.userFrequency), ["घर": 1],
+            "the fresh database lives on disk at the original path"
+        )
     }
 
     func testOtherOpenErrorsLeaveThePathAloneAndFallBackToMemory() async throws {
@@ -55,8 +58,8 @@ final class LearnerStoreTests: XCTestCase {
         )
 
         await learner.record(input: "ghar", output: "घर", source: .system)
-        let count = await learner.selectionCount()
-        XCTAssertEqual(count, 1)
+        let boosts = await learner.boostScores(for: "ghar")
+        XCTAssertEqual(boosts.mapValues(\.userFrequency), ["घर": 1])
     }
 
     func testMissingParentDirectoryFallsBackToMemory() async throws {
@@ -66,7 +69,7 @@ final class LearnerStoreTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: url.deletingLastPathComponent().path))
 
         await learner.record(input: "ghar", output: "घर", source: .system)
-        let count = await learner.selectionCount()
-        XCTAssertEqual(count, 1)
+        let boosts = await learner.boostScores(for: "ghar")
+        XCTAssertEqual(boosts.mapValues(\.userFrequency), ["घर": 1])
     }
 }

@@ -17,7 +17,6 @@ guard let bundleID = Bundle.main.bundleIdentifier else {
 guard let server = IMKServer(name: connectionName, bundleIdentifier: bundleID) else {
     fatalError("IMKServer initialization failed for \(connectionName)")
 }
-let _retainedServer = server
 Log.lifecycle.info("IMKServer ready: \(connectionName, privacy: .public)")
 
 NSApplication.shared.run()

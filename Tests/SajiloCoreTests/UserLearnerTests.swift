@@ -3,14 +3,14 @@ import XCTest
 
 final class UserLearnerTests: XCTestCase {
     func testRecordAndQueryBoost() async throws {
-        let learner = try UserLearner(inMemory: true)
+        let learner = try UserLearner.inMemory()
         await learner.record(input: "nam", output: "नाम", source: .system)
         let boosts = await learner.boostScores(for: "nam")
         XCTAssertEqual(boosts["नाम"]?.userFrequency, 1)
     }
 
     func testRepeatedRecordIncrementsFrequency() async throws {
-        let learner = try UserLearner(inMemory: true)
+        let learner = try UserLearner.inMemory()
         for _ in 0..<5 {
             await learner.record(input: "nam", output: "नाम", source: .system)
         }
@@ -19,7 +19,7 @@ final class UserLearnerTests: XCTestCase {
     }
 
     func testIndependentInputs() async throws {
-        let learner = try UserLearner(inMemory: true)
+        let learner = try UserLearner.inMemory()
         await learner.record(input: "nam", output: "नाम", source: .system)
         await learner.record(input: "ghar", output: "घर", source: .system)
         let nam = await learner.boostScores(for: "nam")
@@ -30,7 +30,7 @@ final class UserLearnerTests: XCTestCase {
     }
 
     func testUpdatesLastUsedTimestamp() async throws {
-        let learner = try UserLearner(inMemory: true)
+        let learner = try UserLearner.inMemory()
         await learner.record(input: "nam", output: "नाम", source: .system)
         let first = await learner.boostScores(for: "nam")["नाम"]!.lastUsed
         try await Task.sleep(nanoseconds: 50_000_000)
@@ -43,7 +43,7 @@ final class UserLearnerTests: XCTestCase {
 
     func testNormalizedLookupMatchesLiteralKey() async throws {
         // Store with the exact literal Roman the user typed (markers + caps).
-        let learner = try UserLearner(inMemory: true)
+        let learner = try UserLearner.inMemory()
         await learner.record(input: "gai*DaakoT", output: "गैंडाकोट", source: .rule)
 
         // Forgiving query (no markers, lowercase) finds it.
@@ -58,7 +58,7 @@ final class UserLearnerTests: XCTestCase {
     }
 
     func testMultipleLiteralsForSameNormalizedKeyAreSummed() async throws {
-        let learner = try UserLearner(inMemory: true)
+        let learner = try UserLearner.inMemory()
         // Two literal Roman inputs that both normalize to "gaidakot"
         // (one had the original sigils + caps, one is the simpler form
         // typed later), producing the SAME Devanagari output. The
@@ -84,7 +84,7 @@ final class UserLearnerTests: XCTestCase {
     }
 
     func testBoostReportsWhetherLiteralInputMatched() async throws {
-        let learner = try UserLearner(inMemory: true)
+        let learner = try UserLearner.inMemory()
         await learner.record(input: "maa", output: "मा", source: .system)
         var boosts = await learner.boostScores(for: "ma")
         XCTAssertEqual(boosts["मा"]?.matchesInput, false)
@@ -92,15 +92,26 @@ final class UserLearnerTests: XCTestCase {
         XCTAssertEqual(boosts["मा"]?.matchesInput, true)
     }
 
+    func testBoostsKeepTheMostRecentRowsWhenOverTheLimit() async throws {
+        let learner = try UserLearner.inMemory()
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        for i in 0..<60 {
+            await learner.record(
+                input: "nam", output: "नाम\(i)", source: .rule,
+                at: start.addingTimeInterval(Double(i))
+            )
+        }
+        let boosts = await learner.boostScores(for: "nam")
+        XCTAssertEqual(Set(boosts.keys), Set((10..<60).map { "नाम\($0)" }))
+    }
+
     // MARK: - Clearing
 
     func testClearRemovesEverySelectionAndLearningResumes() async throws {
-        let learner = try UserLearner(inMemory: true)
+        let learner = try UserLearner.inMemory()
         await learner.record(input: "nam", output: "नाम", source: .system)
         await learner.record(input: "gai*DaakoT", output: "गैंडाकोट", source: .rule)
         try await learner.clear()
-        let count = await learner.selectionCount()
-        XCTAssertEqual(count, 0)
         let nam = await learner.boostScores(for: "nam")
         let gaidakot = await learner.boostScores(for: "gaidakot")
         XCTAssertEqual(nam, [:])

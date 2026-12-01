@@ -6,7 +6,7 @@ final class RuleTransliteratorTests: XCTestCase {
 
     /// First (default) parse — what the longest-match grammar produces.
     private func first(_ s: String) -> String? {
-        t.first(s)
+        all(s).first
     }
 
     /// All parses — ordered, default first.

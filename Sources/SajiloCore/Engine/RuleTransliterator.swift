@@ -73,11 +73,6 @@ public struct RuleTransliterator: Sendable {
         return unique
     }
 
-    /// Convenience: the single best parse, or `nil` for empty input.
-    public func first(_ roman: String) -> String? {
-        transliterate(roman, maxAlternatives: 1).first
-    }
-
     // MARK: - Recursive parser
 
     private func parse(
@@ -102,7 +97,7 @@ public struct RuleTransliterator: Sendable {
             for size in stride(from: 3, through: 2, by: -1) {
                 guard pos + size <= chars.count else { continue }
                 let key = String(chars[pos..<(pos + size)]).lowercased()
-                if let glyph = Self._wordStartSpecial[key] {
+                if let glyph = Self.wordStartSpecial[key] {
                     parse(
                         chars: chars, pos: pos + size,
                         output: output + glyph,
@@ -125,10 +120,10 @@ public struct RuleTransliterator: Sendable {
             guard pos + size <= chars.count else { continue }
             let key = String(chars[pos..<(pos + size)])
             let lowerKey = key.lowercased()
-            if let glyph = specialTable[lowerKey] {
+            if let glyph = Self.specialTable[lowerKey] {
                 matched = (.special(glyph), size); break
             }
-            if let v = vowelTable[lowerKey] {
+            if let v = Self.vowelTable[lowerKey] {
                 // Vocalic R mid-word after a vowel (`hari`) or after `r`
                 // itself (`harri`) reads as र + vowel — fall through to
                 // the shorter `r` token.
@@ -138,10 +133,10 @@ public struct RuleTransliterator: Sendable {
                     matched = (.vowel(lowerKey, v), size); break
                 }
             }
-            if let c = consonantTable[key] {
+            if let c = Self.consonantTable[key] {
                 matched = (.consonant(key, c), size); break
             }
-            if key != lowerKey, let c = consonantTable[lowerKey] {
+            if key != lowerKey, let c = Self.consonantTable[lowerKey] {
                 // Capital letter w/o its own table entry — silently
                 // degrade to the lowercase reading. (Only retroflex
                 // T/D/N/S/Th/Dh/Sh have explicit uppercase entries.)
@@ -223,7 +218,7 @@ public struct RuleTransliterator: Sendable {
             // (r + (halant) + vowel) alongside the default: `pri → प्रि`.
             if (key == "ri" || key == "rri" || key == "rree"), m.len > 1 {
                 let firstKey = String(chars[pos]).lowercased()
-                if let firstGlyph = consonantTable[firstKey] {
+                if let firstGlyph = Self.consonantTable[firstKey] {
                     let prefix = (lastConsonant != nil) ? "्" : ""
                     parse(
                         chars: chars,
@@ -278,7 +273,7 @@ public struct RuleTransliterator: Sendable {
             // alongside the retroflex.
             let loweredRaw = raw.lowercased()
             if loweredRaw != raw,
-               let dentalGlyph = consonantTable[loweredRaw],
+               let dentalGlyph = Self.consonantTable[loweredRaw],
                dentalGlyph != glyph {
                 parse(
                     chars: chars,
@@ -330,9 +325,9 @@ public struct RuleTransliterator: Sendable {
             // Currently only `yna` (default ञ, alt य्न) — other
             // multi-char tokens like `kh`, `ksh`, `chh` have unambiguous
             // intended readings and would just create noise if split.
-            if Self._splitAlternativeTokens.contains(raw), m.len > 1 {
+            if Self.splitAlternativeTokens.contains(raw), m.len > 1 {
                 let firstKey = String(chars[pos]).lowercased()
-                if let firstGlyph = consonantTable[firstKey] {
+                if let firstGlyph = Self.consonantTable[firstKey] {
                     parse(
                         chars: chars,
                         pos: pos + 1,
@@ -360,8 +355,7 @@ public struct RuleTransliterator: Sendable {
         let matra: String
     }
 
-    private var vowelTable: [String: VowelGlyph] { Self._vowelTable }
-    private static let _vowelTable: [String: VowelGlyph] = [
+    private static let vowelTable: [String: VowelGlyph] = [
         // 3-char vocalic R (long). Multi-candidate alt: `r` + halant + `r` + `i`-matra.
         "rree": VowelGlyph(independent: "ॠ", matra: "ॄ"),
 
@@ -389,8 +383,7 @@ public struct RuleTransliterator: Sendable {
     /// Combining marks and other "raw glyph" tokens — emitted verbatim
     /// without halant/matra logic. The user types these explicitly to
     /// modify whatever was emitted before them.
-    private var specialTable: [String: String] { Self._specialTable }
-    private static let _specialTable: [String: String] = [
+    private static let specialTable: [String: String] = [
         "**": "ँ",   // chandrabindu (matched first by longest-match)
         "\\": "्",  // halant — suppresses previous consonant's schwa
         "*":  "ं",   // anusvara
@@ -400,7 +393,7 @@ public struct RuleTransliterator: Sendable {
     /// beginning of a word in normal IME usage). Emitted as a multi-
     /// candidate alternative; normal parsing also runs so the
     /// alternative interpretation appears in the candidate list.
-    private static let _wordStartSpecial: [String: String] = [
+    private static let wordStartSpecial: [String: String] = [
         "om": "ॐ",
     ]
 
@@ -408,10 +401,9 @@ public struct RuleTransliterator: Sendable {
     /// letters" reading as a multi-candidate alternative. Most such
     /// tokens (`kh`, `ksh`, `chh`) have unambiguous standard readings
     /// and don't warrant the noise. Currently just `yna` (ञ vs य्न).
-    private static let _splitAlternativeTokens: Set<String> = ["yna"]
+    private static let splitAlternativeTokens: Set<String> = ["yna"]
 
-    private var consonantTable: [String: String] { Self._consonantTable }
-    private static let _consonantTable: [String: String] = [
+    private static let consonantTable: [String: String] = [
         // 3-char compound consonants.
         "ksh": "क्ष",
         "shr": "श्र",

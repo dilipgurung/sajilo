@@ -1,12 +1,12 @@
 import Foundation
 
-public struct Candidate: Sendable, Hashable, Codable {
+public struct Candidate: Sendable, Hashable {
     public let output: String
     public let romanInput: String
     public let baseFrequency: Int
     public let source: Source
 
-    public enum Source: String, Sendable, Hashable, Codable {
+    public enum Source: String, Sendable, Hashable {
         case system
         case user
         case learned

@@ -39,15 +39,6 @@ public struct Ranker: Sendable {
     /// - Parameter input: the typed Roman input. When given, exact matches
     ///   and recent learned picks rank above everything else; when `nil`,
     ///   candidates are ordered by score alone.
-    public func rank(
-        candidates: [Candidate],
-        boosts: [String: BoostScore],
-        now: Date,
-        input: String? = nil
-    ) -> [Candidate] {
-        rankWithTiers(candidates: candidates, boosts: boosts, now: now, input: input).map(\.candidate)
-    }
-
     public func rankWithTiers(
         candidates: [Candidate],
         boosts: [String: BoostScore],

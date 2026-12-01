@@ -7,20 +7,28 @@ public actor UserLearner: LearnerSource {
     public init(databaseURL: URL) throws {
         var config = Configuration()
         config.label = "Sajilo.UserLearner"
-        self.dbQueue = try DatabaseQueue(path: databaseURL.path, configuration: config)
-        try Self.migrator.migrate(dbQueue)
+        try self.init(dbQueue: DatabaseQueue(path: databaseURL.path, configuration: config))
     }
 
-    public init(inMemory: Bool) throws {
-        precondition(inMemory)
+    /// A learner that forgets everything when it is released.
+    public static func inMemory() throws -> UserLearner {
         var config = Configuration()
         config.label = "Sajilo.UserLearner.memory"
-        self.dbQueue = try DatabaseQueue(configuration: config)
+        return try UserLearner(dbQueue: DatabaseQueue(configuration: config))
+    }
+
+    private init(dbQueue: DatabaseQueue) throws {
+        self.dbQueue = dbQueue
         try Self.migrator.migrate(dbQueue)
     }
 
     public func record(input: String, output: String, source: Candidate.Source) async {
-        let now = Date().timeIntervalSince1970
+        await record(input: input, output: output, source: source, at: Date())
+    }
+
+    /// Lets tests control `last_used`.
+    func record(input: String, output: String, source: Candidate.Source, at date: Date) async {
+        let now = date.timeIntervalSince1970
         let normalized = Self.normalizeForLearner(input)
         do {
             try await dbQueue.write { db in
@@ -87,6 +95,7 @@ public actor UserLearner: LearnerSource {
             SELECT input, output, frequency, last_used
             FROM selections
             WHERE normalized_input = ?
+            ORDER BY last_used DESC
             LIMIT 50
             """,
             arguments: [normalized]
@@ -124,12 +133,6 @@ public actor UserLearner: LearnerSource {
             try db.execute(sql: "DELETE FROM selections")
             try db.execute(sql: "VACUUM")
         }
-    }
-
-    public func selectionCount() async -> Int {
-        (try? await dbQueue.read { db in
-            try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM selections") ?? 0
-        }) ?? 0
     }
 
     /// Normalizes a literal Roman input to a canonical lookup key.

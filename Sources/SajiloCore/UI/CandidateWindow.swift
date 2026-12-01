@@ -35,8 +35,6 @@ public final class CandidateWindow {
         self.hostingView = host
     }
 
-    public var isVisible: Bool { panel.isVisible }
-
     public func show(candidates: [Candidate], selectedIndex: Int, near caret: NSRect) {
         model.candidates = candidates
         model.selectedIndex = selectedIndex

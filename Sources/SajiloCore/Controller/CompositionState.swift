@@ -55,11 +55,6 @@ public enum CompositionState: Sendable, Equatable {
         if case .composing(let b, _, _) = self { return !b.isEmpty }
         return false
     }
-
-    public var buffer: String {
-        if case .composing(let b, _, _) = self { return b.text }
-        return ""
-    }
 }
 
 /// The candidates for the buffer as it stands. `pending` means the lookup

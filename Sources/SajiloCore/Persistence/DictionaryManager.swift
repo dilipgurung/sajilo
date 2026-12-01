@@ -1,12 +1,14 @@
 import Foundation
 import os
 
-public final class DictionaryManager: DictionarySource, @unchecked Sendable {
-    private let systemDictURL: URL
+public final class DictionaryManager: DictionarySource, Sendable {
+    private struct Tries: Sendable {
+        let system: Trie
+        var user: Trie
+    }
+
     private let userDictURL: URL?
-    private let lock = NSLock()
-    private var systemTrie: Trie
-    private var userTrie: Trie
+    private let tries: OSAllocatedUnfairLock<Tries>
     private let completionLimit: Int
 
     /// Frequency given to user-dictionary rows that omit the column —
@@ -20,40 +22,39 @@ public final class DictionaryManager: DictionarySource, @unchecked Sendable {
         userDictURL: URL?,
         completionLimit: Int = 32
     ) throws {
-        self.systemDictURL = systemDictURL
         self.userDictURL = userDictURL
         self.completionLimit = completionLimit
-        self.systemTrie = Trie()
-        self.userTrie = Trie()
-        try loadSystemTrie()
-        reloadUserDictionaryLocked()
+        let system = try Self.loadSystemTrie(from: systemDictURL)
+        let user = Self.loadUserTrie(from: userDictURL)
+        self.tries = OSAllocatedUnfairLock(initialState: Tries(system: system, user: user))
     }
 
     /// Keys are stored lowercase, so lookup ignores case.
     public func candidates(for prefix: String) -> [Candidate] {
         let prefix = prefix.lowercased()
-        lock.lock()
-        defer { lock.unlock() }
-        return systemTrie.lookup(prefix: prefix, completionLimit: completionLimit)
-            + userTrie.lookup(prefix: prefix, completionLimit: completionLimit)
+        return tries.withLock { [completionLimit] in
+            $0.system.lookup(prefix: prefix, completionLimit: completionLimit)
+                + $0.user.lookup(prefix: prefix, completionLimit: completionLimit)
+        }
     }
 
     /// A missing, unreadable or undecodable file leaves the user
     /// dictionary empty; the error is logged, never thrown.
     public func reloadUserDictionary() {
-        lock.lock()
-        defer { lock.unlock() }
-        reloadUserDictionaryLocked()
+        // Loading under the lock stops an older read from replacing a newer one.
+        tries.withLock { [userDictURL] in
+            $0.user = Self.loadUserTrie(from: userDictURL)
+        }
     }
 
     // Parsing the TSV (~130 ms for 30k rows in release) is faster than
     // decoding a serialized trie, so there is no on-disk cache.
-    private func loadSystemTrie() throws {
+    private static func loadSystemTrie(from url: URL) throws -> Trie {
         var trie = Trie()
         var loaded = 0
         var skipped = 0
-        let raw = try Self.decodeTSV(Data(contentsOf: systemDictURL), url: systemDictURL)
-        Self.parseTSV(raw) { input, output, freq in
+        let raw = try decodeTSV(Data(contentsOf: url), url: url)
+        parseTSV(raw) { input, output, freq in
             let cand = Candidate(
                 output: output.precomposedStringWithCanonicalMapping,
                 romanInput: input,
@@ -64,33 +65,32 @@ public final class DictionaryManager: DictionarySource, @unchecked Sendable {
             loaded += 1
         } onSkip: { _ in skipped += 1 }
         Log.dict.info("System dict: loaded \(loaded), skipped \(skipped)")
-        self.systemTrie = trie
+        return trie
     }
 
-    private func reloadUserDictionaryLocked() {
-        self.userTrie = Trie()
-        guard let userDictURL,
-              FileManager.default.fileExists(atPath: userDictURL.path) else { return }
+    private static func loadUserTrie(from url: URL?) -> Trie {
+        guard let url,
+              FileManager.default.fileExists(atPath: url.path) else { return Trie() }
         let raw: String
         do {
-            raw = try Self.decodeTSV(Data(contentsOf: userDictURL), url: userDictURL)
+            raw = try decodeTSV(Data(contentsOf: url), url: url)
         } catch {
             Log.dict.error("User dict not loaded: \(error.localizedDescription, privacy: .public)")
-            return
+            return Trie()
         }
         var trie = Trie()
         var skipped = 0
-        Self.parseTSV(raw) { input, output, freq in
+        parseTSV(raw) { input, output, freq in
             let cand = Candidate(
                 output: output.precomposedStringWithCanonicalMapping,
                 romanInput: input,
-                baseFrequency: freq ?? Self.userDefaultFrequency,
+                baseFrequency: freq ?? userDefaultFrequency,
                 source: .user
             )
             trie.insert(key: input.lowercased(), value: cand)
         } onSkip: { _ in skipped += 1 }
         if skipped > 0 { Log.dict.warning("User dict: skipped \(skipped) malformed rows") }
-        self.userTrie = trie
+        return trie
     }
 
     struct UndecodableFile: LocalizedError {
