@@ -39,8 +39,8 @@ styles — both end up in the output.
 ```
 
 The first run creates a venv at `.venv-corpus/` and pip-installs
-`datasets`, `huggingface_hub`, `tqdm` (~200MB total — vs several GB if
-we used IndicXlit). Subsequent runs reuse it.
+`huggingface_hub` (vs several GB if we used IndicXlit). Subsequent runs
+reuse it.
 
 `build_dict.py` overwrites `BundleResources/system_dict.tsv`; the
 generated dictionary is committed, so `git diff` / `git checkout` covers
@@ -69,6 +69,21 @@ the high-frequency hole at the head of the distribution; the long tail
 is acceptable for v1 — those words appear rarely enough that Aksharantar's
 inflected variants of nearby roots usually cover the user's typing.
 
+## Reproducing a run
+
+Each run prints what it was built from: the SHA-256 of the Wikipedia dump
+and the Aksharantar dataset commit. The dump URL always points at the latest
+dump, so keep the cached file in `work/corpus/` if you need that exact input
+again. To rebuild the pairs from an earlier dataset commit:
+
+```bash
+.venv-corpus/bin/python scripts/corpus/fetch_aksharantar.py --revision <commit>
+```
+
+`run_all.sh` doesn't forward `--revision`, and it re-runs this step against
+the latest commit. After a pinned fetch, run `build_dict.py` and `eval.py`
+directly.
+
 ## Expected timings
 
 | Step | What happens | Time |
@@ -90,7 +105,7 @@ and get higher rate limits — get a free read token at
 ```
 scripts/corpus/
 ├── README.md              you're here
-├── requirements.txt       datasets, huggingface_hub, tqdm
+├── requirements.txt       huggingface_hub
 ├── fetch_wiki_freq.py     newiki dump → work/corpus/frequencies.tsv
 ├── fetch_aksharantar.py   HF nep.zip → work/corpus/aksharantar_nep.tsv
 ├── build_dict.py          combine + lemma_seed → BundleResources/system_dict.tsv
@@ -100,9 +115,10 @@ scripts/corpus/
 └── run_all.sh             venv setup + orchestrates all 4 steps
 ```
 
-Intermediate files live in `work/corpus/` (gitignored). Each step is
-idempotent — if its output exists it's skipped. To force re-run a step,
-delete its output and re-invoke `run_all.sh`.
+Intermediate files live in `work/corpus/` (gitignored). Every run repeats
+all four steps, reusing the cached downloads (the Wikipedia dump there,
+Aksharantar under `~/.cache/huggingface/`). To fetch a newer dump, delete
+the cached one and re-invoke `run_all.sh`.
 
 ## Extending the lemma seed
 

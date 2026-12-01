@@ -3,9 +3,9 @@
 # ~/Library/Input Methods/ and picks up the freshly-installed IME.
 # Same logic as scripts/install.sh; the .pkg path runs after the
 # component payload has been copied into place by Installer.app.
-set -e
+set -euo pipefail
 
-INSTALLED_PATH="$HOME/Library/Input Methods/Sajilo.app"
+INSTALLED_PATH="${HOME:-}/Library/Input Methods/Sajilo.app"
 if [[ ! -d "$INSTALLED_PATH" ]]; then
     echo "postinstall: $INSTALLED_PATH not found; nothing to register" >&2
     # Don't fail the install — pkgbuild's payload copy is the
@@ -14,16 +14,8 @@ if [[ ! -d "$INSTALLED_PATH" ]]; then
     exit 0
 fi
 
-# Stop the previously-installed instance, if any, so the new binary is
-# used on next activation instead of the old one lingering until logout.
-pkill -f "Input Methods/Sajilo.app" >/dev/null 2>&1 || true
-
-# Re-register input sources. These daemons cache the input-method
-# list; killing them forces a rescan. They auto-respawn.
-# TextInputSwitcher (the Ctrl+Space switcher) ignores SIGTERM, so it
-# needs SIGKILL.
-killall "TextInputMenuAgent"  >/dev/null 2>&1 || true
-killall -KILL "TextInputSwitcher" >/dev/null 2>&1 || true
-killall "ControlCenter"       >/dev/null 2>&1 || true
+source "$(dirname "${BASH_SOURCE[0]}")/input_services.sh"
+stop_sajilo
+restart_input_agents
 
 exit 0

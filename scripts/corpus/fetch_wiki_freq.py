@@ -18,6 +18,7 @@ xml.etree.ElementTree.iterparse is faster and has no deps.
 """
 import argparse
 import bz2
+import hashlib
 import re
 import sys
 import unicodedata
@@ -34,14 +35,30 @@ WIKI_URL = (
 DEVA_TOKEN = re.compile(r"[ऀ-ॿ]+")
 
 
+def sha256_of(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as fh:
+        while chunk := fh.read(1 << 20):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 def fetch(url: str, dest: Path) -> None:
     if dest.exists():
         print(f"[fetch] already have {dest} ({dest.stat().st_size:,} bytes)")
-        return
-    print(f"[fetch] downloading {url}")
-    print(f"        -> {dest}")
-    urllib.request.urlretrieve(url, dest)
-    print(f"[fetch] done ({dest.stat().st_size:,} bytes)")
+    else:
+        print(f"[fetch] downloading {url}")
+        print(f"        -> {dest}")
+        # dest is reused whenever it exists, so it must only ever hold a
+        # complete download. Same directory keeps the rename atomic.
+        partial = dest.with_name(dest.name + ".part")
+        try:
+            urllib.request.urlretrieve(url, partial)
+            partial.replace(dest)
+        finally:
+            partial.unlink(missing_ok=True)
+        print(f"[fetch] done ({dest.stat().st_size:,} bytes)")
+    print(f"[fetch] sha256 {sha256_of(dest)}  {dest.name}")
 
 
 def iter_wiki_text(dump_path: Path):
@@ -74,7 +91,7 @@ def main() -> int:
     ap.add_argument("--work-dir", type=Path, default=Path("work/corpus"))
     ap.add_argument("--top", type=int, default=50000,
                     help="Keep top-N most frequent words (default: 50000).")
-    args, _unknown = ap.parse_known_args()  # tolerate orchestrator passthroughs
+    args = ap.parse_args()
 
     args.work_dir.mkdir(parents=True, exist_ok=True)
     dump_path = args.work_dir / "newiki-latest-pages-articles.xml.bz2"

@@ -22,7 +22,8 @@ ARCH_BINS=()
 for arch in arm64 x86_64; do
     echo "==> Building $APP_NAME (release, $arch)..."
     BUILD_ARGS=(-c release --product "$APP_NAME" --triple "$arch-apple-macosx$MIN_MACOS"
-                --scratch-path "$ROOT_DIR/.build/$arch")
+                --scratch-path "$ROOT_DIR/.build/$arch"
+                --only-use-versions-from-resolved-file)
     swift build "${BUILD_ARGS[@]}"
     bin="$(swift build "${BUILD_ARGS[@]}" --show-bin-path)/$APP_NAME"
     if [[ ! -x "$bin" ]]; then
@@ -53,14 +54,14 @@ if [[ -n "${SAJILO_BUILD:-}" ]]; then
 fi
 cp "$ROOT_DIR/BundleResources/system_dict.tsv" "$RESOURCES_DIR/system_dict.tsv"
 
-# Sanity-check the dictionary size — refuse to ship the 150-word
-# starter unless the caller explicitly opts in. Counts non-blank,
+# Sanity-check the dictionary size — refuse to ship a starter
+# dictionary unless the caller explicitly opts in. Counts non-blank,
 # non-comment lines as data rows.
 DICT_ROWS=$(grep -cv '^[[:space:]]*#\|^[[:space:]]*$' \
     "$RESOURCES_DIR/system_dict.tsv" || true)
 if (( DICT_ROWS < 5000 )); then
     echo "ERROR: system_dict.tsv has only $DICT_ROWS data rows — looks like" >&2
-    echo "       the 150-word starter, not the corpus-built dictionary." >&2
+    echo "       a starter dictionary, not the corpus-built one." >&2
     echo "       Run ./scripts/corpus/run_all.sh first, then re-run bundle.sh." >&2
     echo "       (To bypass deliberately, e.g. for a starter-only build," >&2
     echo "        re-run with SAJILO_ALLOW_STARTER=1.)" >&2

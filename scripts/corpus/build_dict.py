@@ -107,7 +107,7 @@ def main() -> int:
              "(picked > Wikipedia top freq so seeded lemmas outrank "
              "corpus-mined inflected forms).",
     )
-    args, _unknown = ap.parse_known_args()
+    args = ap.parse_args()
 
     freq_path = args.work_dir / "frequencies.tsv"
     aks_path = args.work_dir / "aksharantar_nep.tsv"
