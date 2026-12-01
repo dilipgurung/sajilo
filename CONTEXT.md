@@ -43,3 +43,9 @@ _Avoid_: Romanized (that word names a different, fixed key-for-key layout), tran
 A fixed keyboard layout that puts one Devanagari character on each Roman key,
 with no suggestions (e.g. Nepali Romanized Pro).
 Sajilo is not a Romanized layout.
+
+**Dot run**:
+One or more `.` presses in a row, shown underlined until the next key. After
+a word, one press is `।` and two are `।।`. After a number, one press is `.`
+and two are `।`. Three or more are periods.
+_Avoid_: auto-danda

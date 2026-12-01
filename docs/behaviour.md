@@ -15,6 +15,8 @@ Keep this document in sync with the code.
 | Tab                                                                                           | Commit candidate #1; with no candidates, commit the raw buffer                                                    |
 | Digits 1–9                                                                                    | Commit candidate at that index; a digit beyond the candidate list is ignored                                      |
 | Punctuation                                                                                   | Commit the _highlighted_ candidate (not necessarily #1), then insert the punctuation                              |
+| `.`                                                                                           | Commit the highlighted candidate, then start a dot run (see [Dot key and danda](#dot-key-and-danda))              |
+| `\|`                                                                                          | Commit the highlighted candidate, then insert `।`                                                                 |
 | Arrow Up/Down                                                                                 | Move candidate selection                                                                                          |
 | Arrow Left/Right                                                                              | Move the caret within the Roman buffer (clamped to its ends); never commits                                       |
 | Cmd / Ctrl chord                                                                              | Pass through unchanged                                                                                            |
@@ -32,7 +34,11 @@ With Caps Lock on:
 - Letters pass through as typed; no composition, no candidate window.
   If a word was being composed, the highlighted candidate is committed first
   and the letter is inserted after it.
-- In idle, digits stay ASCII, `.` stays a period, and `\` / `*` stay literal.
+- In idle, digits stay ASCII, `.` and `|` stay literal, and `\` / `*` stay
+  literal. No dot run starts.
+- Mid-composition, `0`, `.` and `|` commit the highlighted candidate and then
+  stay literal. A `.` pressed during a dot run commits the run and then stays
+  literal.
 - A composition started before Caps Lock went on can still be finished:
   Space, Return, Tab, 1–9, arrows, Backspace and Esc behave as usual.
 
@@ -43,32 +49,59 @@ verified with Sajilo).
 Code: `KeyEventRouter.isEnglishMode` and the idle branch of
 `Controller/Composer.swift`.
 
-## Period-to-danda auto-conversion
+## Dot key and danda
 
-When the caret is **right after** a Devanagari character — or **at most one
-space past it** — typing `.` is converted to `।`. The decision is made by
-reading the document directly, so it works for any Devanagari in the editor
-(freshly typed, typed earlier, or pasted).
+This follows Google Input Tools, which many users know: `.` after a word is a
+danda, and `.` after a number is a decimal point.
 
-"One space" means exactly one U+0020, so a newline or tab does not count.
-Devanagari digits, `।` and `॥` do not count as Devanagari characters for this
-rule, so a period typed directly after a Devanagari digit stays a period. Cmd
-and Ctrl chords are never converted in idle; they pass through.
+Consecutive `.` presses form a **dot run**. The run is marked text (underlined,
+like a word being composed), so it looks the same in every app. The candidate
+window does not open. Each press recomputes the run's text.
 
-- `dilip.` → `दिलिप।` (the mid-composition `.` path also converts)
-- `namaste<Space>.` → `नमस्ते ।` (one space — still in range)
-- `namaste<Space><Space>.` → `नमस्ते  .` (two spaces — out of range)
-- Caret at end of existing `नमस्ते`, type `.` → `नमस्ते।`
-- `namaste<Space>hi.` → `नमस्ते hi.` (caret after Latin, period literal)
-- `3.14` → `३.१४` (caret after a Devanagari digit, period literal)
+The character right before the run's first `.` fixes the run's context:
 
-A second `.` typed immediately after an auto-danda stays literal (`..` →
-`।.`): a danda before the caret counts as already-terminated. Backspacing the
-danda and retyping `.` converts again because the rule re-reads the document.
+- **Number context**: that character is a digit (`0`–`9` or `०`–`९`).
+- **Word context**: anything else. This includes a Devanagari letter, a space,
+  Latin text, a danda, the start of the field, or an unknown character.
 
-In apps that don't fully implement the IMK text-reading APIs (Electron, some
-Java) the IME can't see around the caret, so periods always pass through
-literally.
+| Presses   | Word context            | Number context          |
+| --------- | ----------------------- | ----------------------- |
+| 1         | `।`                     | `.`                     |
+| 2         | `।।`                    | `।`                     |
+| 3 or more | that many `.` (`...`)   | that many `.` (`...`)   |
+
+To find the character before the run, Sajilo first uses the last character it
+inserted itself. It forgets that character when the app handles a key, when
+the app commits or cancels the composition (focus change, click), and on
+deactivation. Without it, Sajilo reads the character before the caret from the
+document. If neither is available, the context is word.
+
+Keys during a dot run:
+
+- `.` adds a press. A run stops growing at 64 presses.
+- Backspace removes a press. Removing the last press ends the run.
+- Escape discards the run.
+- A Cmd or Ctrl chord passes through and leaves the run in place.
+- Any other key commits the run's text, then acts as it does in idle. Space
+  inserts a space, Return a newline, a letter starts a word, a digit becomes a
+  Devanagari digit, and `|` inserts `।`.
+- When the app ends composition (focus change, click), the run is committed.
+
+Mid-composition, `.` commits the highlighted candidate as any punctuation does,
+then starts a dot run. Its context comes from the committed word, so it is
+normally word context.
+
+`|` always types `।`. Mid-composition, it commits the highlighted candidate
+first. During a dot run, it commits the run first.
+
+The learner never records a dot run.
+
+- `namaste.` → `नमस्ते।`
+- `namaste..` → `नमस्ते।।`
+- `3.14` → `३.१४`
+- `500..` → `५००।`
+- `...` → `...`
+- `|.` → `।।` (`.` after a danda is word context)
 
 ## Devanagari digits
 
