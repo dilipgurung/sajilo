@@ -349,10 +349,21 @@ final class ComposerTests: XCTestCase {
 
     // MARK: - Current behaviour that differs from the spec
 
-    func testBufferHasNoLengthLimit() async {
+    func testBufferStopsAcceptingLettersAt64() async {
         let h = Harness()
-        h.sendEach(String(repeating: "a", count: 70))
-        XCTAssertEqual(h.buffer.count, 70)
+        let full = String(repeating: "a", count: 64)
+        await h.type(full)
+        let lookup = h.composer.pendingLookup
+        let handled = h.send("b")
+        XCTAssertTrue(handled)
+        h.send("\\")
+        await h.press(Key.left)
+        h.send("c")
+        XCTAssertEqual(h.buffer, full)
+        XCTAssertEqual(h.field.marked, full)
+        XCTAssertEqual(h.field.markedCaret, 63)
+        XCTAssertEqual(h.field.text, "")
+        XCTAssertTrue(h.composer.pendingLookup == lookup, "no new lookup")
     }
 
     func testUnclassifiedKeyPassesThroughWithMarkedTextLive() async {

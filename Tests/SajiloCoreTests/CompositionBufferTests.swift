@@ -49,4 +49,12 @@ final class CompositionBufferTests: XCTestCase {
         let b = CompositionBuffer(text: "gai*DaakoT", caret: 4)
         XCTAssertEqual(b.caretUTF16Offset, 4)
     }
+
+    func testInsertStopsAtMaxLength() {
+        var b = CompositionBuffer(text: String(repeating: "k", count: 63))
+        XCTAssertTrue(b.insert("a"))
+        XCTAssertFalse(b.insert("b"))
+        XCTAssertEqual(b.text, String(repeating: "k", count: 63) + "a")
+        XCTAssertEqual(b.caret, 64)
+    }
 }

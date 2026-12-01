@@ -19,10 +19,18 @@ public struct CompositionBuffer: Sendable, Equatable {
         String(text.prefix(caret)).utf16.count
     }
 
-    public mutating func insert(_ ch: Character) {
+    /// No real word comes close; the cap keeps a stuck key from feeding the
+    /// rule transliterator an input deep enough to overflow its stack.
+    public static let maxLength = 64
+
+    /// Returns false, changing nothing, when the buffer is full.
+    @discardableResult
+    public mutating func insert(_ ch: Character) -> Bool {
+        guard text.count < Self.maxLength else { return false }
         let idx = text.index(text.startIndex, offsetBy: caret)
         text.insert(ch, at: idx)
         caret += 1
+        return true
     }
 
     /// Deletes the character before the caret. No-op at the start.

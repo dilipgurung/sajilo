@@ -95,8 +95,7 @@ public final class Composer {
         case .appendChar(let ch):
             var buffer = CompositionBuffer()
             if case .composing(let b, _, _) = state { buffer = b }
-            buffer.insert(ch)
-            update(buffer, in: field)
+            if buffer.insert(ch) { update(buffer, in: field) }
             return true
         case .backspace:
             guard case .composing(var buffer, _, _) = state else { return true }
