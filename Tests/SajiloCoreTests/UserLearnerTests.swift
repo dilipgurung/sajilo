@@ -99,8 +99,6 @@ final class UserLearnerTests: XCTestCase {
         await learner.record(input: "nam", output: "नाम", source: .system)
         await learner.record(input: "gai*DaakoT", output: "गैंडाकोट", source: .rule)
         try await learner.clear()
-        let count = await learner.selectionCount()
-        XCTAssertEqual(count, 0)
         let nam = await learner.boostScores(for: "nam")
         let gaidakot = await learner.boostScores(for: "gaidakot")
         XCTAssertEqual(nam, [:])

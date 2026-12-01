@@ -13,16 +13,6 @@ public struct Trie: Sendable {
         root.insert(chars: Array(key), index: 0, value: value)
     }
 
-    /// All values stored at `prefix` itself, plus every value in its
-    /// subtree (prefix completions).
-    public func lookup(prefix: String) -> [Candidate] {
-        guard !prefix.isEmpty else { return [] }
-        guard let node = root.find(chars: Array(prefix), index: 0) else { return [] }
-        var collected: [Candidate] = []
-        node.collect(into: &collected)
-        return collected
-    }
-
     /// All values stored at `prefix` itself, plus at most
     /// `completionLimit` completions from its subtree, highest
     /// `baseFrequency` first.

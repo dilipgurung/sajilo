@@ -126,12 +126,6 @@ public actor UserLearner: LearnerSource {
         }
     }
 
-    public func selectionCount() async -> Int {
-        (try? await dbQueue.read { db in
-            try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM selections") ?? 0
-        }) ?? 0
-    }
-
     /// Normalizes a literal Roman input to a canonical lookup key.
     /// Three transformations:
     ///   1. Strip the combining-mark sigils `\` (halant) and `*`

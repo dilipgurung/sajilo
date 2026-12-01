@@ -51,8 +51,8 @@ final class SuggestionEngineTests: XCTestCase {
         let learner = try UserLearner(inMemory: true)
         let engine = makeEngine(dictPairs: [("nam", "नाम", 50)], learner: learner)
         await engine.recordSelection(input: "nam", output: "नाम", source: .system)
-        let recorded = await learner.selectionCount()
-        XCTAssertEqual(recorded, 1)
+        let boosts = await learner.boostScores(for: "nam")
+        XCTAssertEqual(boosts.mapValues(\.userFrequency), ["नाम": 1])
     }
 
     // MARK: - Learned-only outputs become first-class candidates
@@ -207,7 +207,7 @@ final class SuggestionEngineTests: XCTestCase {
 private struct StaticDictionary: DictionarySource {
     let trie: Trie
     func candidates(for prefix: String) -> [Candidate] {
-        trie.lookup(prefix: prefix)
+        trie.lookup(prefix: prefix, completionLimit: .max)
     }
 }
 

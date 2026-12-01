@@ -190,7 +190,10 @@ struct Harness {
         for ch in keys { send(String(ch)) }
     }
 
-    var buffer: String { composer.state.buffer }
+    var buffer: String {
+        guard case .composing(let b, _, _) = composer.state else { return "" }
+        return b.text
+    }
     /// Nil while the lookup is pending.
     var candidates: [String]? {
         guard case .composing(_, .ready(let c), _) = composer.state else { return nil }

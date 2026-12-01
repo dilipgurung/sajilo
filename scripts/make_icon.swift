@@ -17,27 +17,6 @@ let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
 let menuOut = root.appendingPathComponent("BundleResources/MenuIcon.icns")
 let paletteOut = root.appendingPathComponent("BundleResources/PaletteIconTemplate.icns")
 
-func writePDF(at url: URL, size: NSSize, draw: (NSGraphicsContext, CGContext) -> Void) throws {
-    let data = NSMutableData()
-    guard let consumer = CGDataConsumer(data: data) else {
-        throw NSError(domain: "make_icon", code: 1)
-    }
-    var mediaBox = CGRect(origin: .zero, size: size)
-    guard let ctx = CGContext(consumer: consumer, mediaBox: &mediaBox, nil) else {
-        throw NSError(domain: "make_icon", code: 2)
-    }
-    ctx.beginPDFPage(nil)
-    let nsCtx = NSGraphicsContext(cgContext: ctx, flipped: false)
-    let prev = NSGraphicsContext.current
-    NSGraphicsContext.current = nsCtx
-    draw(nsCtx, ctx)
-    NSGraphicsContext.current = prev
-    ctx.endPDFPage()
-    ctx.closePDF()
-    try data.write(to: url, options: .atomic)
-    print("Wrote \(url.path) (\(data.length) bytes)")
-}
-
 // MARK: - Menu icon: solid-red Nepal flag pennant silhouette as .icns.
 // Both the menu bar tray and the Ctrl+Space switcher use this. The switcher's
 // TIS-based icon loader historically only reads .icns reliably, so we ship

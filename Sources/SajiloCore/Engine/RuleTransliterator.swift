@@ -73,11 +73,6 @@ public struct RuleTransliterator: Sendable {
         return unique
     }
 
-    /// Convenience: the single best parse, or `nil` for empty input.
-    public func first(_ roman: String) -> String? {
-        transliterate(roman, maxAlternatives: 1).first
-    }
-
     // MARK: - Recursive parser
 
     private func parse(

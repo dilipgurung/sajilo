@@ -100,7 +100,7 @@ private struct EmptyDictionary: DictionarySource {
 private struct TrieDictionary: DictionarySource {
     let trie: Trie
     func candidates(for prefix: String) -> [Candidate] {
-        trie.lookup(prefix: prefix)
+        trie.lookup(prefix: prefix, completionLimit: .max)
     }
 }
 

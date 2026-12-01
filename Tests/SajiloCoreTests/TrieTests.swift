@@ -7,7 +7,7 @@ final class TrieTests: XCTestCase {
         let c = Candidate(output: "नमस्ते", romanInput: "namaste", baseFrequency: 100, source: .system)
         trie.insert(key: "namaste", value: c)
 
-        let results = trie.lookup(prefix: "namaste")
+        let results = trie.lookup(prefix: "namaste", completionLimit: .max)
         XCTAssertEqual(results.count, 1)
         XCTAssertEqual(results.first?.output, "नमस्ते")
     }
@@ -19,7 +19,7 @@ final class TrieTests: XCTestCase {
         trie.insert(key: "namuna", value: cand("नमुना", "namuna", 30))
         trie.insert(key: "ghar", value: cand("घर", "ghar", 80))
 
-        let results = trie.lookup(prefix: "nam")
+        let results = trie.lookup(prefix: "nam", completionLimit: .max)
         let outputs = Set(results.map(\.output))
         XCTAssertEqual(outputs, ["नाम", "नमस्ते", "नमुना"])
     }
@@ -27,20 +27,20 @@ final class TrieTests: XCTestCase {
     func testEmptyPrefixReturnsEmpty() {
         var trie = Trie()
         trie.insert(key: "abc", value: cand("xyz", "abc", 1))
-        XCTAssertTrue(trie.lookup(prefix: "").isEmpty)
+        XCTAssertTrue(trie.lookup(prefix: "", completionLimit: .max).isEmpty)
     }
 
     func testNoMatchReturnsEmpty() {
         var trie = Trie()
         trie.insert(key: "namaste", value: cand("नमस्ते", "namaste", 100))
-        XCTAssertTrue(trie.lookup(prefix: "xyz").isEmpty)
+        XCTAssertTrue(trie.lookup(prefix: "xyz", completionLimit: .max).isEmpty)
     }
 
     func testMultipleValuesPerKey() {
         var trie = Trie()
         trie.insert(key: "k", value: cand("क", "k", 100))
         trie.insert(key: "k", value: cand("के", "k", 80))
-        let results = trie.lookup(prefix: "k")
+        let results = trie.lookup(prefix: "k", completionLimit: .max)
         let outputs = Set(results.map(\.output))
         XCTAssertEqual(outputs, ["क", "के"])
     }
@@ -50,8 +50,8 @@ final class TrieTests: XCTestCase {
         original.insert(key: "nam", value: cand("नाम", "nam", 50))
         var copy = original
         copy.insert(key: "namaste", value: cand("नमस्ते", "namaste", 100))
-        XCTAssertEqual(original.lookup(prefix: "nam").count, 1)
-        XCTAssertEqual(copy.lookup(prefix: "nam").count, 2)
+        XCTAssertEqual(original.lookup(prefix: "nam", completionLimit: .max).count, 1)
+        XCTAssertEqual(copy.lookup(prefix: "nam", completionLimit: .max).count, 2)
     }
 
     func testCompletionLimitKeepsExactAndTopCompletions() {
