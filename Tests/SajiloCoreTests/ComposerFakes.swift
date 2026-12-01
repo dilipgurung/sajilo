@@ -83,6 +83,7 @@ final class FakePanel: CandidatePanel {
 struct Selection: Equatable, Sendable {
     let input: String
     let output: String
+    var source: Candidate.Source = .system
 }
 
 /// Answers lookups from a fixed table. With `holding` set, a lookup waits
@@ -125,7 +126,7 @@ actor FakeEngine: CandidateEngine {
     }
 
     func recordSelection(input: String, output: String, source: Candidate.Source) async {
-        selections.append(Selection(input: input, output: output))
+        selections.append(Selection(input: input, output: output, source: source))
         for (count, waiter) in selectionWaiters where selections.count >= count { waiter.resume() }
         selectionWaiters.removeAll { selections.count >= $0.0 }
     }
@@ -145,9 +146,17 @@ struct Harness {
     let engine: FakeEngine
     let composer: Composer
 
-    init(_ engine: FakeEngine = FakeEngine(Harness.words)) {
+    init(_ engine: FakeEngine = FakeEngine(Harness.words), learning: LearningPolicy = Harness.learning()) {
         self.engine = engine
-        composer = Composer(panel: panel, engine: { engine })
+        composer = Composer(panel: panel, engine: { engine }, learning: learning)
+    }
+
+    /// Learning on, secure input off, settings that touch no real defaults.
+    static func learning(
+        settings: LearningSettings = LearningSettings(defaults: UserDefaults(suiteName: "SajiloTests.\(UUID())")!),
+        secureInput: @escaping () -> Bool = { false }
+    ) -> LearningPolicy {
+        LearningPolicy(settings: settings, isSecureInputEnabled: secureInput)
     }
 
     static let words: [String: [String]] = [

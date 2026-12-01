@@ -38,13 +38,19 @@ public final class Composer {
     private(set) var state: CompositionState = .idle
     private let panel: CandidatePanel
     private let engine: () -> (any CandidateEngine)?
+    private let learning: LearningPolicy
     /// The in-flight candidate lookup, exposed so tests can await it.
     private(set) var pendingLookup: Task<Void, Never>?
     private static let windowSize = 9
 
-    public init(panel: CandidatePanel, engine: @escaping () -> (any CandidateEngine)?) {
+    public init(
+        panel: CandidatePanel,
+        engine: @escaping () -> (any CandidateEngine)?,
+        learning: LearningPolicy
+    ) {
         self.panel = panel
         self.engine = engine
+        self.learning = learning
     }
 
     /// Returns true when the key was consumed.
@@ -74,9 +80,10 @@ public final class Composer {
     }
 
     /// Commits the highlighted candidate (or the raw buffer) and goes idle.
+    /// The app asked for this, not the user, so it teaches the learner nothing.
     public func commit(in field: HostTextField) {
         finishLookup(in: field)
-        commitSelectedAndReset(in: field)
+        commitSelectedAndReset(in: field, trigger: .implicit)
     }
 
     public func cancel(in field: HostTextField) {
@@ -164,7 +171,7 @@ public final class Composer {
         scheduleLookup(buffer.text, in: field)
     }
 
-    private func commitCandidate(at index: Int, in field: HostTextField) {
+    private func commitCandidate(at index: Int, in field: HostTextField, trigger: CommitTrigger = .chosen) {
         guard case .composing(let buffer, .ready(let candidates), _) = state else { return }
         guard index >= 0, index < candidates.count else {
             commitRawAndReset(in: field)
@@ -172,17 +179,17 @@ public final class Composer {
         }
         let chosen = candidates[index]
         field.insertText(chosen.output)
-        if let engine = engine() {
+        if learning.shouldRecord(trigger), let engine = engine() {
             let input = buffer.text
             Task { await engine.recordSelection(input: input, output: chosen.output, source: chosen.source) }
         }
         reset()
     }
 
-    private func commitSelectedAndReset(in field: HostTextField) {
+    private func commitSelectedAndReset(in field: HostTextField, trigger: CommitTrigger = .chosen) {
         guard case .composing(let buffer, .ready(let candidates), let selected) = state else { return }
         if selected < candidates.count {
-            commitCandidate(at: selected, in: field)
+            commitCandidate(at: selected, in: field, trigger: trigger)
         } else {
             field.insertText(buffer.text)
             reset()
