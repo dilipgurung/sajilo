@@ -193,4 +193,9 @@ included in the app bundle.
 
 ## License
 
-[MIT](LICENSE) © 2026 Dilip Gurung
+The source code is [MIT](LICENSE) © 2026 Dilip Gurung.
+
+The bundled dictionary, `BundleResources/system_dict.tsv`, is generated data.
+It contains material from AI4Bharat Aksharantar (CC0 / CC BY 4.0) and Nepali
+Wikipedia (CC BY-SA 4.0), and is distributed under
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
