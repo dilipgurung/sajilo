@@ -81,7 +81,8 @@ const input = $("#stage-input");
 const panel = $("#suggestions");
 const surfaces = [...stage.querySelectorAll(".surface")].map((button) => {
   const line = button.querySelector(".surface-text");
-  return { button, line, room: Number(button.dataset.room), text: `${line.textContent} ` };
+  const sample = `${line.textContent} `;
+  return { button, line, room: Number(button.dataset.room), sample, text: sample };
 });
 let active = 0;
 let demoRunning = true;
@@ -101,6 +102,11 @@ function draw() {
     if (!isActive) return;
     if (composer.roman) line.append(make("span", "surface-roman", composer.roman));
     line.append(make("span", "caret"));
+    if (!demoRunning && !text && !composer.roman) {
+      const prompt = make("span", "surface-prompt", "Type namaste");
+      prompt.lang = "en";
+      line.append(prompt);
+    }
   });
 
   panel.hidden = composer.candidates.length === 0;
@@ -120,6 +126,7 @@ function draw() {
 }
 
 function writeIn(index) {
+  surfaces[active].text ||= surfaces[active].sample; // left empty
   active = index;
   surfaces[index].text = "";
   composer.start("");
@@ -236,7 +243,10 @@ const writeName = () => {
     .map((word) => Sajilo.candidates(word)[0] ?? word)
     .join(" ");
 };
-nameInput.addEventListener("focus", loadDictionary);
+nameInput.addEventListener("focus", () => {
+  nameInput.select();
+  loadDictionary();
+});
 nameInput.addEventListener("input", () => {
   writeName();
   loadDictionary().then(writeName);

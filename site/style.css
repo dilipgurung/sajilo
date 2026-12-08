@@ -263,13 +263,26 @@ a {
   align-items: center;
 }
 
+.invite { margin-top: clamp(2.5rem, 5vw, 4rem); font-size: 1.1875rem; }
+.invite b { font-weight: 600; }
+.for-touch { display: none; }
+
+@media (pointer: coarse) {
+  .for-mouse { display: none; }
+  .for-touch { display: inline; }
+}
+
+@media (scripting: none) {
+  .invite { display: none; }
+}
+
 .stage {
   position: relative;
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: var(--gap);
   align-items: start;
-  margin-top: clamp(2.5rem, 5vw, 4rem);
+  margin-top: 1.25rem;
   padding: clamp(1rem, 3.5vw, 3rem) clamp(1rem, 3.5vw, 3rem) clamp(5rem, 9vw, 8rem);
   border-radius: 2.25rem;
   text-align: left;
@@ -325,6 +338,8 @@ a {
   vertical-align: -0.12em;
   animation: blink 1.1s steps(1) infinite;
 }
+
+.surface-prompt { margin-left: 0.2em; font-weight: 400; opacity: 0.65; }
 
 @keyframes blink {
   50% { opacity: 0; }
