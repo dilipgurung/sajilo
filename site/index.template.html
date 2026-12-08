@@ -5,101 +5,188 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sajilo · Type Nepali phonetically on your Mac</title>
   <meta name="description" content="Sajilo is a free macOS input method for typing Nepali phonetically. Type namaste, get नमस्ते.">
-  <meta name="theme-color" content="oklch(97% 0.008 20)">
+  <meta name="theme-color" content="oklch(97% 0.002 260)">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Devanagari:wght@600..800&family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,600..800&family=DM+Sans:opsz,wght@9..40,400..700&family=JetBrains+Mono:wght@400;500&family=Mukta:wght@400;600;700&display=swap">
   <link rel="stylesheet" href="tokens.css">
   <link rel="stylesheet" href="style.css">
+  <script>
+    // The guide used to be part of this page: forward links to its sections.
+    if ({{guide_ids}}.includes(location.hash.slice(1))) location.replace("guide/" + location.hash);
+  </script>
 </head>
 <body>
-  <a class="skip" href="#guide">Skip to the guide</a>
+  <a class="skip" href="#features">Skip to the features</a>
 
-  <header class="masthead">
-    <a class="wordmark" href="./" aria-label="Sajilo home">
-      <span class="wordmark-pennant" aria-hidden="true"></span>
-      <span class="wordmark-deva" lang="ne">सजिलो</span>
-      <span class="wordmark-latin">Sajilo</span>
-    </a>
-    <a class="masthead-link" href="{{repo_url}}">
-      <span>Source on GitHub</span>
-      <svg viewBox="0 0 16 16" width="24" height="24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>
-    </a>
+  <header class="nav">
+    <div class="wrap">
+      <a class="mark" href="./" aria-label="Sajilo home">
+        <span class="mark-flag" aria-hidden="true"></span>
+        <span lang="ne">सजिलो</span>
+        <span class="mark-latin">Sajilo</span>
+      </a>
+      <nav aria-label="Main">
+        <a href="#features">Features</a>
+        <a href="#setup">Install</a>
+        <a href="guide/">Guide</a>
+        <a href="{{repo_url}}" target="_blank" rel="noopener">GitHub</a>
+        <a class="pill" href="{{download_url}}">Download</a>
+      </nav>
+    </div>
   </header>
 
   <main>
-    <section class="hero" aria-labelledby="hero-title">
-      <div class="hero-copy">
-        <h1 id="hero-title" class="hero-title">{{headline}}</h1>
-        <div class="hero-intro">{{intro}}</div>
+    <section class="hero">
+      <div class="wrap">
+        <h1>Nepali, in every Mac app.</h1>
+        <p class="hero-sub">Type the way it sounds. Sajilo turns it into Devanagari wherever your cursor is.</p>
+        <div class="cta">
+          <a class="btn" href="{{download_url}}">Download for Mac</a>
+          <a class="link" href="{{repo_url}}" target="_blank" rel="noopener">View on GitHub</a>
+        </div>
+        <p class="hero-meta">{{download_version}}Free. macOS 14 or newer.</p>
 
-        <div class="download">
-          <a class="btn-download" href="{{download_url}}">
-            Download for macOS
-          </a>
-          <p class="download-meta">
-            {{download_version}}Free · macOS 14 or newer ·
-            <a href="{{repo_url}}/releases">All releases</a>
-          </p>
-          <p class="download-note">
-            <strong>Unsigned installer.</strong> A double-click is blocked, so
-            right-click the downloaded <code>.pkg</code> → <strong>Open</strong>, then
-            click Open again.
-          </p>
+        <div class="stage" id="stage">
+          <div class="dawn" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+          <button class="surface surface-search" data-room="22" aria-label="Type in the search field">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+            <span class="surface-text" lang="ne">मम पसल</span>
+          </button>
+          <button class="surface surface-calendar" data-room="11" aria-label="Type the calendar event">
+            <span class="calendar-date" lang="ne">शुक्र<b>२१</b></span>
+            <span><span class="surface-label">New event</span><span class="surface-text" lang="ne">जन्मदिन</span></span>
+          </button>
+          <button class="surface surface-note" data-room="13" aria-label="Type in the note">
+            <span class="surface-label">Note</span>
+            <span class="surface-text" lang="ne">दूध, चिनी, चिया</span>
+          </button>
+          <button class="surface surface-doc" data-room="13" aria-label="Type the document title">
+            <span class="surface-text" lang="ne">मेरो देश</span>
+            <span class="doc-body" lang="ne">नेपाल हिमाल, पहाड र तराई मिलेर बनेको देश हो।</span>
+          </button>
+          <button class="surface surface-chat" data-room="11" aria-label="Type the reply">
+            <span class="bubble-in" lang="ne">कहिले भेट्ने?</span>
+            <span class="surface-text" lang="ne">भोलि भेट होला</span>
+          </button>
+          <ol class="suggestions" id="suggestions" lang="ne" aria-hidden="true" hidden></ol>
+          <textarea class="visually-hidden" id="stage-input" aria-label="Type Nepali in Roman letters" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
         </div>
       </div>
+    </section>
 
-      <figure class="demo" aria-labelledby="demo-caption">
-        <div class="demo-stage" aria-hidden="true">
-          <p class="demo-line" lang="ne"><span class="demo-committed"></span><span class="demo-marked">namaste</span><span class="demo-caret"></span></p>
-          <ol class="demo-panel">
-            <li class="is-selected"><span class="demo-num">1</span><span lang="ne">नमस्ते</span></li>
-            <li><span class="demo-num">2</span><span lang="ne">नामस्ते</span></li>
-          </ol>
+    <section class="section" id="features">
+      <div class="wrap">
+        <h2 class="section-title">Forgiving by design.</h2>
+        <div class="tiles">
+          <div class="tile tile-wide">
+            <div>
+              <h3>Any spelling works.</h3>
+              <p>Roman Nepali has no official spelling. Sajilo knows the usual ones, so a rough guess is enough.</p>
+            </div>
+            <div class="spellings">
+              <ul><li>kathmandu</li><li>kathmaandu</li><li>kathmadaun</li><li>ktm</li></ul>
+              <b lang="ne">काठमाडौं</b>
+            </div>
+          </div>
+
+          <div class="tile">
+            <div>
+              <h3>It learns your picks.</h3>
+              <p>Choose the second spelling once. Next time it is first.</p>
+            </div>
+            <div class="picks">
+              <button class="is-first"><small>1</small><span lang="ne">मीठो</span><em>First suggestion</em></button>
+              <button><small>2</small><span lang="ne">मिठो</span><em>Pick this one</em></button>
+            </div>
+          </div>
+
+          <div class="tile">
+            <div>
+              <h3>It sounds out names.</h3>
+              <p>Type a name the way it sounds.</p>
+            </div>
+            <div class="name">
+              <output id="name-output" for="name-input" lang="ne">सुनिता</output>
+              <input id="name-input" value="sunita" aria-label="A name in Roman letters" autocapitalize="none" autocomplete="off" spellcheck="false">
+            </div>
+          </div>
+
+          <div class="tile">
+            <div>
+              <h3>Caps Lock for English.</h3>
+              <p>On for an English word, off for Nepali. No switching input sources.</p>
+            </div>
+            <div class="caps">
+              <output id="caps-output" for="caps-lock" lang="ne">भोलि meeting छ।</output>
+              <button id="caps-lock" aria-pressed="true">Caps Lock</button>
+            </div>
+          </div>
+
+          <div class="tile tile-half">
+            <div>
+              <h3>A few keys to know.</h3>
+              <dl class="keys">
+                <div><dt>Space</dt><dd>Take the highlighted word</dd></div>
+                <div><dt>1 to 9</dt><dd>Take that word from the list</dd></div>
+                <div><dt>Esc</dt><dd>Cancel the word</dd></div>
+                <div><dt>Shift + Return</dt><dd>Keep your Roman letters</dd></div>
+                <div><dt>.</dt><dd>Type <span lang="ne">।</span> after a word</dd></div>
+              </dl>
+            </div>
+            <a class="link" href="guide/#basic-keys">See all keys</a>
+          </div>
+
+          <div class="tile tile-half">
+            <div>
+              <h3>Four sounds to start.</h3>
+              <p>Double a vowel to make it long. Add h for breath. Hold Shift for the hard letters.</p>
+            </div>
+            <dl class="letters">
+              <div><dt>aa</dt><dd lang="ne">आ</dd></div>
+              <div><dt>kh</dt><dd lang="ne">ख</dd></div>
+              <div><dt>t</dt><dd lang="ne">त</dd></div>
+              <div><dt>Shift + t</dt><dd lang="ne">ट</dd></div>
+            </dl>
+            <a class="link" href="guide/#typing-guide">Open the typing guide</a>
+          </div>
+
+          <div class="tile tile-private">
+            <div class="dawn" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+            <h3>It never goes online.</h3>
+            <p>Sajilo makes no network connections. What it learns stays in one file on your Mac, and the menu can pause or erase it.</p>
+            <a href="guide/#privacy">Read about privacy</a>
+          </div>
         </div>
-        <figcaption id="demo-caption" class="demo-caption">
-          Type in Roman letters, pick a word, press Space.
-        </figcaption>
-      </figure>
+      </div>
     </section>
 
-    <section class="traits" aria-label="What Sajilo does">
-      <p><strong>It learns what you pick.</strong> Choose a lower suggestion once
-        and it moves up the list next time.</p>
-      <p><strong>It spells words it has never seen.</strong> Names and new words get
-        a rule-based reading, so <code>dilip</code> still becomes <span lang="ne">दिलिप</span>.</p>
-      <p><strong>Caps Lock types English.</strong> No switching input sources for a
-        quick English word.</p>
-    </section>
-
-    <div class="guide" id="guide">
-      <nav class="guide-index" aria-label="Guide">
-        <p class="guide-index-title">Guide</p>
-        <ol>
-{{toc}}
+    <section class="section" id="setup">
+      <div class="wrap">
+        <h2 class="section-title">Set up in a minute.</h2>
+        <ol class="steps">
+          <li><b>Open the installer</b>Right-click the downloaded file and choose Open. It is unsigned, so a double-click is blocked.</li>
+          <li><b>Add the input source</b>In System Settings open Keyboard, Text Input, Edit, +. Search Nepali and add <span lang="ne">सजिलो</span>.</li>
+          <li><b>Switch and type</b>Press Control + Space in any app and type namaste.</li>
         </ol>
-      </nav>
-      <div class="guide-body">
-{{sections}}
+        <div class="cta"><a class="btn" href="{{download_url}}">Download for Mac</a></div>
       </div>
-    </div>
+    </section>
   </main>
 
-  <footer class="colophon">
-    <p>
-      <a href="{{repo_url}}">Source on GitHub</a>
-      <span aria-hidden="true">·</span>
-      <a href="{{repo_url}}/issues">Report a problem</a>
-      <span aria-hidden="true">·</span>
-      <a href="{{repo_url}}/blob/main/LICENSE">MIT licence</a>
-      <span aria-hidden="true">·</span>
+  <footer class="foot">
+    <div class="wrap">
+      <span>Free and open source</span>
+      <a href="guide/">Guide</a>
+      <a href="{{repo_url}}" target="_blank" rel="noopener">Source on GitHub</a>
+      <a href="{{repo_url}}/issues" target="_blank" rel="noopener">Report a problem</a>
+      <a href="{{repo_url}}#credits" target="_blank" rel="noopener">Credits</a>
+      <a href="{{repo_url}}/blob/main/LICENSE" target="_blank" rel="noopener">MIT licence</a>
       <span>© 2026 Dilip Gurung</span>
-    </p>
+    </div>
   </footer>
 
+  <script src="engine.js" defer></script>
   <script src="demo.js" defer></script>
 </body>
 </html>

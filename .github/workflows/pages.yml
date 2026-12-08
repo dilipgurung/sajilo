@@ -1,6 +1,7 @@
 name: Website
 
-# Builds the landing page from site/ + README.md (scripts/build_site.py).
+# Builds the website from site/, README.md and the bundled dictionary
+# (scripts/build_site.py).
 # PRs only build it, so a README change that breaks the page fails review;
 # main deploys it to GitHub Pages. The download button links to the latest
 # release's versioned .pkg, so ci.yml's release job runs this workflow
@@ -11,6 +12,7 @@ on:
     paths:
       - README.md
       - site/**
+      - BundleResources/system_dict.tsv
       - scripts/build_site.py
       - scripts/site_requirements.txt
       - .github/workflows/pages.yml
@@ -18,6 +20,7 @@ on:
     paths:
       - README.md
       - site/**
+      - BundleResources/system_dict.tsv
       - scripts/build_site.py
       - scripts/site_requirements.txt
       - .github/workflows/pages.yml

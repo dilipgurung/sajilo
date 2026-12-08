@@ -1,58 +1,45 @@
-/* Hallmark · route: custom (tuned) · vibe: "Nepal-flag crimson, warm paper, reference manual"
- * paper: oklch(97% 0.008 20) · accent: oklch(53% 0.20 20) · display: Bricolage Grotesque (Deva: Anek Devanagari) · body: DM Sans (Deva: Mukta) · mono: JetBrains Mono
- * axes: light / grotesk-sans / warm
+/* Hallmark · theme: custom · idea: "the places you type on a Mac, floating on a dawn wallpaper"
+ * ground: neutral grey · accent: violet and pink from the wallpaper · faces: the Mac's own (system-ui, Kohinoor Devanagari)
  */
 :root {
-  /* Colour */
-  --color-paper: oklch(97% 0.008 20);
-  --color-paper-2: oklch(94.5% 0.011 20);
-  --color-paper-3: oklch(91% 0.014 20);
-  --color-ink: oklch(22% 0.03 262);
-  --color-ink-2: oklch(34% 0.025 262);
-  --color-muted: oklch(48% 0.018 262);
-  --color-rule: oklch(82% 0.014 20);
-  --color-rule-2: oklch(88% 0.012 20);
-  --color-accent: oklch(53% 0.20 20);
-  --color-accent-deep: oklch(45% 0.19 20);
-  --color-accent-ink: oklch(98% 0.006 20);
-  --color-focus: oklch(52% 0.21 20);
-  --color-panel: oklch(99% 0.004 20);
-  --color-shadow: oklch(22% 0.03 262 / 0.12);
+  color-scheme: light;
+
+  /* Neutrals */
+  --color-ground: oklch(97% 0.002 260);
+  --color-tile: oklch(100% 0 0);
+  --color-field: oklch(95% 0.003 260);
+  --color-ink: oklch(20% 0.005 260);
+  --color-soft: oklch(50% 0.008 260);
+  --color-line: oklch(20% 0.005 260 / 0.1);
+  --color-on-dark: oklch(100% 0 0);
+  --color-nav: oklch(97% 0.002 260 / 0.75);
+  --color-surface: oklch(100% 0 0 / 0.9);
+  --color-panel: oklch(100% 0 0 / 0.85);
+  --color-shade: oklch(20% 0.005 260 / 0.14);
+
+  /* Accents */
+  --color-flag: oklch(54% 0.21 22);
+  --color-violet: oklch(48% 0.2 295);
+  --color-pink: oklch(62% 0.23 356);
+
+  /* Dawn wallpaper */
+  --dawn-base: oklch(46% 0.16 282);
+  --dawn-deep: oklch(27% 0.12 275);
+  --dawn-indigo: oklch(38% 0.14 266);
+  --dawn-violet: oklch(56% 0.21 312);
+  --dawn-pink: oklch(71% 0.2 356);
+  --dawn-peach: oklch(81% 0.14 52);
+  --dawn-gold: oklch(89% 0.13 88);
+  --dawn-shadow: oklch(27% 0.12 275 / 0.45);
 
   /* Type */
-  --font-display: "Bricolage Grotesque", "Anek Devanagari", "Noto Sans Devanagari", sans-serif;
-  --font-body: "DM Sans", "Mukta", "Noto Sans Devanagari", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
-
-  --text-xs: 0.8125rem;
-  --text-sm: 0.9375rem;
-  --text-base: 1.125rem;
-  --text-lg: 1.3125rem;
-  --text-xl: 1.75rem;
-  --text-2xl: clamp(1.75rem, 1.4rem + 1.4vw, 2.375rem);
-  --text-display: clamp(2.75rem, 1.6rem + 5vw, 5.25rem);
-  --text-demo: clamp(1.5rem, 1.2rem + 1.4vw, 2.125rem);
-
-  /* Space (4pt scale) */
-  --space-3xs: 0.25rem;
-  --space-2xs: 0.5rem;
-  --space-xs: 0.75rem;
-  --space-sm: 1rem;
-  --space-md: 1.5rem;
-  --space-lg: 2rem;
-  --space-xl: 3rem;
-  --space-2xl: 4rem;
-  --space-3xl: 6rem;
+  --font-body: system-ui, -apple-system, "Kohinoor Devanagari", "Nirmala UI",
+    "Noto Sans Devanagari", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
   /* Shape */
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --rule-hair: 1px;
-
-  /* Motion */
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
-  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  --dur-fast: 120ms;
-  --dur-base: 200ms;
+  --radius-tile: 1.75rem;
+  --radius-field: 0.75rem;
+  --gap: 1.25rem;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
 }

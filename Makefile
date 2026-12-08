@@ -39,7 +39,7 @@ uninstall: ## Remove Sajilo (asks before deleting your data)
 
 # A stamp file, not bin/python: that is a symlink, and touch would follow it.
 $(SITE_VENV): scripts/site_requirements.txt
-	python3 -m venv .venv-site
+	python3 -m venv --clear .venv-site
 	.venv-site/bin/pip install -q -r scripts/site_requirements.txt
 	@touch $(SITE_VENV)
 
