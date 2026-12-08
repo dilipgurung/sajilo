@@ -336,6 +336,7 @@ dudh	दूध
 doodh	दूध
 chini	चिनी
 nun	नून
+momo	मम
 momo	मोमो
 gundruk	गुन्द्रुक
 selroti	सेलरोटी
@@ -762,3 +763,70 @@ chadhnu	चढ्नु	1000
 pitnu	पिट्नु	1000
 udnu	उड्नु	1000
 lutnu	लुट्नु	1000
+
+# ===================================================================
+# NAMES ENDING IN AA
+# ===================================================================
+# The rule layer drops a final single `a` (sunita -> सुनित). An exact match
+# outranks it at any frequency, so 1000 fixes the name without lifting it
+# over common words while the user is still typing.
+sunita	सुनिता	1000
+anita	अनिता	1000
+sarita	सरिता	1000
+kabita	कविता	1000
+kavita	कविता	1000
+binita	बिनिता	1000
+babita	बबिता	1000
+gita	गीता	1000
+geeta	गीता	1000
+seeta	सीता	1000
+sangita	सङ्गीता	1000
+sangeeta	सङ्गीता	1000
+asmita	अस्मिता	1000
+sushmita	सुष्मिता	1000
+mamata	ममता	1000
+mamta	ममता	1000
+sujata	सुजाता	1000
+mina	मिना	1000
+meena	मीना	1000
+rama	रमा	1000
+uma	उमा	1000
+radha	राधा	1000
+maya	माया	1000
+durga	दुर्गा	1000
+nirmala	निर्मला	1000
+kamala	कमला	1000
+bimala	बिमला	1000
+urmila	उर्मिला	1000
+pramila	प्रमिला	1000
+leela	लीला	1000
+shila	शिला	1000
+rekha	रेखा	1000
+neha	नेहा	1000
+manisha	मनिषा	1000
+nisha	निशा	1000
+asha	आशा	1000
+usha	उषा	1000
+anisha	अनिशा	1000
+puja	पूजा	1000
+pooja	पूजा	1000
+deepa	दीपा	1000
+dipa	दीपा	1000
+sapana	सपना	1000
+kalpana	कल्पना	1000
+archana	अर्चना	1000
+bandana	बन्दना	1000
+sadhana	साधना	1000
+prerana	प्रेरणा	1000
+karuna	करुणा	1000
+pratibha	प्रतिभा	1000
+sandhya	सन्ध्या	1000
+bidhya	विद्या	1000
+renuka	रेणुका	1000
+radhika	राधिका	1000
+ambika	अम्बिका	1000
+monika	मोनिका	1000
+dipika	दीपिका	1000
+deepika	दीपिका	1000
+priyanka	प्रियंका	1000
+sumitra	सुमित्रा	1000
