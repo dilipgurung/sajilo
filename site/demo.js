@@ -81,7 +81,8 @@ const input = $("#stage-input");
 const panel = $("#suggestions");
 const surfaces = [...stage.querySelectorAll(".surface")].map((button) => {
   const line = button.querySelector(".surface-text");
-  return { button, line, room: Number(button.dataset.room), text: `${line.textContent} ` };
+  const sample = `${line.textContent} `;
+  return { button, line, room: Number(button.dataset.room), sample, text: sample };
 });
 let active = 0;
 let demoRunning = true;
@@ -101,13 +102,21 @@ function draw() {
     if (!isActive) return;
     if (composer.roman) line.append(make("span", "surface-roman", composer.roman));
     line.append(make("span", "caret"));
+    if (!demoRunning && !text && !composer.roman) {
+      const prompt = make("span", "surface-prompt", "Type namaste");
+      prompt.lang = "en";
+      line.append(prompt);
+    }
   });
 
   panel.hidden = composer.candidates.length === 0;
   if (panel.hidden) return;
+  const first = Math.max(0, composer.selected - 4); // scrolls to the highlight
   panel.replaceChildren(
-    ...composer.candidates.slice(0, 5).map((word, index) => {
+    ...composer.candidates.slice(first, first + 5).map((word, offset) => {
+      const index = first + offset;
       const item = make("li", index === composer.selected ? "is-selected" : "");
+      item.dataset.index = index;
       item.append(make("small", "", index + 1), word);
       return item;
     }),
@@ -120,15 +129,19 @@ function draw() {
 }
 
 function writeIn(index) {
+  surfaces[active].text ||= surfaces[active].sample; // left empty
   active = index;
   surfaces[index].text = "";
   composer.start("");
   draw();
 }
 
+// Not after every key: refreshing moves the highlight back to the first word.
+addEventListener("dictionaryload", () => composer.roman && composer.refresh());
+
 /** The visitor takes over: stop the demo and clear the place they type in. */
 function takeOver() {
-  loadDictionary().then(() => composer.roman && composer.refresh());
+  loadDictionary();
   if (!demoRunning) return;
   demoRunning = false;
   writeIn(active);
@@ -141,6 +154,16 @@ surfaces.forEach(({ button }, index) =>
     input.focus({ preventScroll: true });
   }),
 );
+
+// Clicking a suggestion picks it, also one that the demo is showing.
+panel.addEventListener("mousedown", (event) => event.preventDefault()); // keep the focus
+panel.addEventListener("click", (event) => {
+  const item = event.target.closest("li");
+  if (!item) return;
+  demoRunning = false;
+  composer.commit(Number(item.dataset.index), " ");
+  input.focus({ preventScroll: true });
+});
 
 function handleKey(event) {
   if (event.metaKey || event.ctrlKey || event.altKey || event.isComposing) return;
@@ -236,7 +259,10 @@ const writeName = () => {
     .map((word) => Sajilo.candidates(word)[0] ?? word)
     .join(" ");
 };
-nameInput.addEventListener("focus", loadDictionary);
+nameInput.addEventListener("focus", () => {
+  nameInput.select();
+  loadDictionary();
+});
 nameInput.addEventListener("input", () => {
   writeName();
   loadDictionary().then(writeName);
