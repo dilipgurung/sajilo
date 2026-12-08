@@ -30,7 +30,7 @@ the input source by that ID. A unit test pins the ID, so changing it fails
 | `BundleResources/system_dict.tsv`, the user dictionary or learner (`Sources/SajiloCore/Persistence/`, `Controller/LearningPolicy.swift`), `scripts/corpus/` | `docs/dictionaries.md` |
 | `scripts/make_icon.swift`, the `.icns` files or icon keys in `BundleResources/`                                                                             | `docs/icons.md`        |
 | `scripts/bundle.sh`, `scripts/make_pkg.sh`, `scripts/install.sh`, `scripts/uninstall.sh`, `scripts/pkg_resources/`                                          | `docs/packaging.md`    |
-| `site/`, `README.md` headings or intro, `scripts/build_site.py`                                                                                             | `docs/website.md`      |
+| `site/`, `README.md` headings or tables, `scripts/build_site.py`                                                                                            | `docs/website.md`      |
 | `.github/workflows/`, `scripts/next_version.sh`, `scripts/should_release.sh`                                                                                | `docs/releases.md`     |
 
 ## Requirements
@@ -144,7 +144,7 @@ channel.
 - Keep [docs/behaviour.md](docs/behaviour.md),
   [docs/ranking.md](docs/ranking.md), and the README's Basic keys and Typing
   guide, in sync with the code.
-- When changing the README's headings or intro, build the site
+- When changing the README's headings or tables, build the site
   (see [docs/website.md](docs/website.md)) to check it still renders.
 - Never commit `work/`, `dist/`, `.venv-corpus/`, `_site/`, `.venv-site/` or
   `__pycache__`.

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guide · Sajilo</title>
+  <meta name="description" content="Every key and letter in Sajilo, and how to install and uninstall it.">
+  <meta name="theme-color" content="oklch(97% 0.002 260)">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <link rel="stylesheet" href="../tokens.css">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <a class="skip" href="#guide">Skip to the guide</a>
+
+  <header class="nav">
+    <div class="wrap">
+      <a class="mark" href="../" aria-label="Sajilo home">
+        <span class="mark-flag" aria-hidden="true"></span>
+        <span lang="ne">सजिलो</span>
+        <span class="mark-latin">Sajilo</span>
+      </a>
+      <nav aria-label="Main">
+        <a href="../">Home</a>
+        <a href="./" aria-current="page">Guide</a>
+        <a href="{{repo_url}}" target="_blank" rel="noopener">GitHub</a>
+        <a class="pill" href="{{download_url}}">Download</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="guide-head">
+      <h1>Guide</h1>
+      <p>Every key, every letter, and how to set Sajilo up.</p>
+    </div>
+    <div class="guide" id="guide">
+      <details class="toc" open>
+        <summary>On this page</summary>
+        <nav aria-label="On this page">
+{{toc}}
+        </nav>
+      </details>
+      <div>
+{{sections}}
+      </div>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <span>Free and open source</span>
+      <a href="../">Home</a>
+      <a href="{{repo_url}}" target="_blank" rel="noopener">Source on GitHub</a>
+      <a href="{{repo_url}}/issues" target="_blank" rel="noopener">Report a problem</a>
+      <a href="{{repo_url}}#credits" target="_blank" rel="noopener">Credits</a>
+      <a href="{{repo_url}}/blob/main/LICENSE" target="_blank" rel="noopener">MIT licence</a>
+      <span>© 2026 Dilip Gurung</span>
+    </div>
+  </footer>
+
+  <script src="../guide.js" defer></script>
+</body>
+</html>
