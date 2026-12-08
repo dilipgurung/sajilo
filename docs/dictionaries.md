@@ -75,7 +75,7 @@ kept in memory for that session only.
    romanizations for inflected/conjugated forms.
 2. **Nepali Wikipedia frequency list** (CC-BY-SA) — ranks which Devanagari
    headwords ship.
-3. **`scripts/corpus/lemma_seed.tsv`** (hand-curated, ~670 entries) —
+3. **`scripts/corpus/lemma_seed.tsv`** (hand-curated, ~730 entries) —
    backfills bare lemmas (नेपाल, छ, हो, verb conjugations, numbers,
    days/months, greetings, common ट/ठ/ड/ढ/ण words) that Aksharantar lacks.
 
@@ -89,7 +89,7 @@ dataset commit, and `fetch_aksharantar.py --revision <commit>` rebuilds from
 an earlier commit.
 
 Expected end state: `system_dict.tsv` ≈ 30k rows across ~29k unique
-headwords; eval reports 68/68. Individual steps (idempotent, cached under
+headwords; eval reports 70/70. Individual steps (idempotent, cached under
 `work/corpus/`):
 
 ```bash
