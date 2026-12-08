@@ -183,7 +183,9 @@ Sajilo is built on these open-source projects and datasets:
 - The dictionary pipeline uses Hugging Face
   [`datasets`](https://github.com/huggingface/datasets) (Apache-2.0) and
   [tqdm](https://github.com/tqdm/tqdm) (MIT / MPL-2.0); the website uses
-  [Python-Markdown](https://github.com/Python-Markdown/markdown) (BSD-3-Clause).
+  [Python-Markdown](https://github.com/Python-Markdown/markdown) (BSD-3-Clause),
+  [rCSSmin](https://github.com/ndparker/rcssmin) and
+  [rJSmin](https://github.com/ndparker/rjsmin) (Apache-2.0).
 - Capital letters for retroflex consonants follow the
   [ITRANS](https://en.wikipedia.org/wiki/ITRANS) convention.
 

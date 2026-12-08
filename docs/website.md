@@ -28,6 +28,12 @@ build it without deploying; merges to `main` deploy.
   (about 350 KB compressed) is copied to `_site/dictionary.txt` and loads only
   when someone uses the demo; the suggestions the demo itself shows are listed
   in `demo.js` (refresh them if the dictionary changes a lot).
+- **Assets are minified and versioned at build time.** `_site/` gets minified
+  CSS and JavaScript, and links such as `style.css?v=<hash>`, where the hash
+  comes from the file's contents. Cloudflare caches CSS and JavaScript for
+  hours, so without the hash visitors would see a new page with old styles.
+  Files keep their names so that a page cached from before a deploy still
+  finds them.
 - Design tokens live in `site/tokens.css`; `site/style.css` must use them
   rather than raw colours or font names. The fonts are the system's own.
 - The favicon is the logo's pennant. `site/favicon.svg`

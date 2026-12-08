@@ -4,13 +4,15 @@
 The landing page is hand-written in site/. The guide's text comes from
 README.md: every `##` section except those in SKIPPED_SECTIONS becomes a
 section of the guide. The bundled dictionary is copied in so visitors can type
-on the landing page.
+on the landing page. CSS and JavaScript are minified, and every asset link gets
+a version from the file's contents.
 
     pip install -r scripts/site_requirements.txt
     python3 scripts/build_site.py && open _site/index.html
 """
 from __future__ import annotations
 
+import hashlib
 import html
 import json
 import os
@@ -21,6 +23,8 @@ import urllib.request
 from pathlib import Path
 
 import markdown
+import rcssmin
+import rjsmin
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE_SRC = ROOT / "site"
@@ -137,6 +141,33 @@ def fill(template: str, values: dict[str, str]) -> str:
     return page
 
 
+def minify(path: Path) -> None:
+    minifiers = {".css": rcssmin.cssmin, ".js": rjsmin.jsmin}
+    if path.suffix in minifiers:
+        text = path.read_text(encoding="utf-8")
+        path.write_text(minifiers[path.suffix](text), encoding="utf-8")
+
+
+def versioned(page: str, assets: dict[str, str]) -> str:
+    """Add ?v=<hash> to a page's asset links, so browsers and Cloudflare (which
+    caches CSS and JavaScript for hours) fetch a file again once it changes.
+
+    The file names stay the same: a page cached from before a deploy would
+    otherwise ask for files that the deploy removed.
+    """
+    def add_version(match: re.Match[str]) -> str:
+        before, name = match.groups()
+        if name not in assets:
+            fail(f"a page uses {name}, which is not in site/")
+        return f'{before}{name}?v={assets[name]}"'
+
+    return re.sub(r'(<(?:link|script)\b[^>]*?(?:href|src)="(?:\.\./)?)([^":?]+)"', add_version, page)
+
+
+def file_hash(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()[:10]
+
+
 def main() -> None:
     sections = split_readme((ROOT / "README.md").read_text(encoding="utf-8"))
     kept = [(h, b) for h, b in sections if h not in SKIPPED_SECTIONS]
@@ -165,16 +196,30 @@ def main() -> None:
     # file as the button so the download names its version.
     if version:
         fixed = f'<a href="{REPO_URL}/releases/latest/download/Sajilo.pkg">Sajilo.pkg</a>'
-        versioned = f'<a href="{html.escape(download_url)}">{html.escape(download_url.rsplit("/", 1)[1])}</a>'
+        latest = f'<a href="{html.escape(download_url)}">{html.escape(download_url.rsplit("/", 1)[1])}</a>'
         if fixed not in guide:
             fail("README.md's download link changed; update the rewrite in build_site.py")
-        guide = guide.replace(fixed, versioned)
+        guide = guide.replace(fixed, latest)
 
     if OUT.exists():
         shutil.rmtree(OUT)
     shutil.copytree(SITE_SRC, OUT, ignore=shutil.ignore_patterns("*.template.html", ".DS_Store"))
     # .txt, because GitHub Pages compresses it.
     shutil.copyfile(DICTIONARY, OUT / "dictionary.txt")
+    for path in OUT.iterdir():
+        minify(path)
+    # demo.js names the dictionary, so its version goes in before demo.js is hashed.
+    demo = OUT / "demo.js"
+    text = demo.read_text(encoding="utf-8")
+    if text.count('"dictionary.txt"') != 1:
+        fail("site/demo.js no longer loads dictionary.txt; update build_site.py")
+    demo.write_text(
+        text.replace('"dictionary.txt"', f'"dictionary.txt?v={file_hash(OUT / "dictionary.txt")}"'),
+        encoding="utf-8",
+    )
+    assets = {path.name: file_hash(path) for path in OUT.iterdir()}
+    index, guide = versioned(index, assets), versioned(guide, assets)
+
     (OUT / "index.html").write_text(index, encoding="utf-8")
     (OUT / "guide").mkdir()
     (OUT / "guide" / "index.html").write_text(guide, encoding="utf-8")
