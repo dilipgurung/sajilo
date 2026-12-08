@@ -97,6 +97,7 @@ const Sajilo = (() => {
           .map((line) => line.split("\t"))
           .map(([roman, word, frequency]) => [roman, word, Number(frequency)])
           .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+        dispatchEvent(new Event("dictionaryload"));
       })
       .catch(() => {
         loading = null; // offline: try again on the next use

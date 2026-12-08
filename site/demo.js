@@ -111,9 +111,12 @@ function draw() {
 
   panel.hidden = composer.candidates.length === 0;
   if (panel.hidden) return;
+  const first = Math.max(0, composer.selected - 4); // scrolls to the highlight
   panel.replaceChildren(
-    ...composer.candidates.slice(0, 5).map((word, index) => {
+    ...composer.candidates.slice(first, first + 5).map((word, offset) => {
+      const index = first + offset;
       const item = make("li", index === composer.selected ? "is-selected" : "");
+      item.dataset.index = index;
       item.append(make("small", "", index + 1), word);
       return item;
     }),
@@ -133,9 +136,12 @@ function writeIn(index) {
   draw();
 }
 
+// Not after every key: refreshing moves the highlight back to the first word.
+addEventListener("dictionaryload", () => composer.roman && composer.refresh());
+
 /** The visitor takes over: stop the demo and clear the place they type in. */
 function takeOver() {
-  loadDictionary().then(() => composer.roman && composer.refresh());
+  loadDictionary();
   if (!demoRunning) return;
   demoRunning = false;
   writeIn(active);
@@ -148,6 +154,16 @@ surfaces.forEach(({ button }, index) =>
     input.focus({ preventScroll: true });
   }),
 );
+
+// Clicking a suggestion picks it, also one that the demo is showing.
+panel.addEventListener("mousedown", (event) => event.preventDefault()); // keep the focus
+panel.addEventListener("click", (event) => {
+  const item = event.target.closest("li");
+  if (!item) return;
+  demoRunning = false;
+  composer.commit(Number(item.dataset.index), " ");
+  input.focus({ preventScroll: true });
+});
 
 function handleKey(event) {
   if (event.metaKey || event.ctrlKey || event.altKey || event.isComposing) return;

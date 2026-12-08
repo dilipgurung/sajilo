@@ -446,7 +446,7 @@ a {
   -webkit-backdrop-filter: blur(30px) saturate(180%);
   backdrop-filter: blur(30px) saturate(180%);
   box-shadow: 0 20px 50px var(--color-shade);
-  pointer-events: none;
+  cursor: pointer;
   transition: transform 0.18s var(--ease-out);
 }
 
@@ -464,7 +464,8 @@ a {
 }
 
 .suggestions small { width: 0.6rem; color: var(--color-soft); font-size: 0.75rem; }
-.suggestions .is-selected { background: var(--color-pink); color: var(--color-on-dark); }
+.suggestions li:hover { background: var(--color-line); }
+.suggestions .is-selected, .suggestions .is-selected:hover { background: var(--color-pink); color: var(--color-on-dark); }
 .suggestions .is-selected small { color: inherit; }
 
 /* ---- Feature tiles ---- */
